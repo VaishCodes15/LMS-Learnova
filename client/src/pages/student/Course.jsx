@@ -6,7 +6,7 @@ import { Link } from "react-router-dom";
 
 const Course = ({course}) => {
   return (
-    <Link to={`course-detail/${course._id}`}>
+    <Link to={`/course-detail/${course._id}`}>
     <Card className="h-full flex flex-col p-0 overflow-hidden rounded-lg dark:bg-gray-800 bg-white shadow-lg hover:shadow-2xl transform hover:scale-105 transition-all duration-300">
       <div className="relative h-40 sm:h-44 w-full bg-gray-100 dark:bg-gray-900 flex items-center justify-center overflow-hidden">
         <img

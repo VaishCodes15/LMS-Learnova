@@ -93,7 +93,13 @@ export const logout = async (_, res) => {
 export const getUserProfile = async (req, res) => {
   try {
     const userId = req.id;
-    const user = await User.findById(userId).select("-password");
+    const user = await User.findById(userId).select("-password").populate({
+    path: "enrolledCourses",
+    populate: {
+      path: "creator",
+      select: "name photoUrl",
+    },
+  });
     if (!user) {
       return res.status(404).json({
         message: "Profile not found",

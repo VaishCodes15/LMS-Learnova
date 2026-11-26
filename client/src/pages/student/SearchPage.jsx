@@ -33,7 +33,7 @@ const SearchPage = () => {
 
  
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-15 mt-7">
+    <div className="max-w-7xl mx-auto p-4 md:p-15">
       <div className="my-6">
         <h1 className="font-bold text-xl md:text-2xl">{query ? `Result for "${query}"` : "All Courses"}</h1>
         {query&& (

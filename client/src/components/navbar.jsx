@@ -97,7 +97,7 @@ const Navbar = () => {
                     Log out
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
-                {user.role == "instructor" && (
+                {user?.role == "instructor" && (
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem className="cursor-pointer">
@@ -125,22 +125,24 @@ const Navbar = () => {
             </div>
           )}
           {/* {dark mode} */}
-          <DarkMode />
+          {/* <DarkMode /> */}
         </div>
       </div>
 
       {/* mobile device */}
       <div className="flex md:hidden items-center justify-between w-full">
         <div className="flex items-center">
-          <img
-            src={logo}
-            alt="Learnova Logo"
-            className="h-35 w-auto object-contain"
-          />
+          <Link to="/">
+            <img
+              src={logo}
+              alt="Learnova Logo"
+              className="h-35 w-auto object-contain"
+            />
+          </Link>
         </div>
 
         <div>
-          <MobileNavbar />
+          <MobileNavbar user={user} logoutHandler={logoutHandler}/>
         </div>
       </div>
     </div>
@@ -149,8 +151,13 @@ const Navbar = () => {
 
 export default Navbar;
 
-const MobileNavbar = () => {
-  const role = "instructor";
+const MobileNavbar = ({ user, logoutHandler }) => {
+  const navigate = useNavigate();
+  const handleMobileLogout = async () => {
+    if (logoutHandler) {
+      await logoutHandler();
+    }
+  };
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -169,27 +176,62 @@ const MobileNavbar = () => {
         <div>
           <SheetHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <SheetTitle className="flex items-center gap-2">
-              <img
-                src={logo}
-                alt="Learnova Logo"
-                className="h-30 w-auto object-contain"
-              />
+              <Link to="/">
+                <img
+                  src={logo}
+                  alt="Learnova Logo"
+                  className="px-20 h-30 w-auto object-contain"
+                />
+              </Link>
             </SheetTitle>
-            <div className="pr-6">
+            {/* <div className="pr-6">
               <DarkMode />
-            </div>
+            </div> */}
           </SheetHeader>
 
           <Separator className="my-4" />
-          <nav className="flex flex-col space-y-4">
-            <span className="cursor-pointer">My Learning</span>
-            <span className="cursor-pointer">Edit Profile</span>
-            <span className="cursor-pointer">Log out</span>
-          </nav>
-          {role === "instructor" && (
+          {user ? (
+            <nav className="flex flex-col space-y-4">
+              <Link to="/my-learning" className="cursor-pointer">
+                My Learning
+              </Link>
+              <Link to="/profile" className="cursor-pointer">
+                Edit Profile
+              </Link>
+              <button
+                type="button"
+                onClick={handleMobileLogout}
+                className="cursor-pointer text-red-600 text-left"
+              >
+                Log out
+              </button>
+            </nav>
+          ) : (
+            <div className="flex flex-col gap-3">
+              <SheetClose asChild>
+                <Button
+                  variant="outline"
+                  className="w-full cursor-pointer"
+                  onClick={() => navigate("/login")}
+                >
+                  Login
+                </Button>
+              </SheetClose>
+              <SheetClose asChild>
+                <Button
+                  className="w-full cursor-pointer"
+                  onClick={() => navigate("/login")}
+                >
+                  Signup
+                </Button>
+              </SheetClose>
+            </div>
+          )}
+          {user?.role === "instructor" && (
             <SheetFooter>
               <SheetClose asChild>
                 <Button
+                  onClick={() => navigate("/admin/dashboard")}
                   className="bg-black text-white cursor-pointer"
                   type="submit"
                 >

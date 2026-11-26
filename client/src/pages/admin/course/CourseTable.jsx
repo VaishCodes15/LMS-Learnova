@@ -64,8 +64,14 @@ const CourseTable = () => {
   const { data, isLoading } = useGetCreatorCourseQuery();
   const navigate = useNavigate();
 
-  if(isLoading) return <h1>Loading...</h1>
-  
+  if (isLoading) return <h1>Loading...</h1>;
+
+  const courses = data?.courses || [];
+  const totalPrice = courses.reduce(
+    (sum, course) => sum + (Number(course?.coursePrice) || 0),
+    0,
+  );
+
   return (
     <div>
       <Button
@@ -76,7 +82,7 @@ const CourseTable = () => {
       </Button>
 
       <Table>
-        <TableCaption>A list of your recent invoices.</TableCaption>
+        <TableCaption>A list of your courses and its details.</TableCaption>
         <TableHeader>
           <TableRow>
             <TableHead className="w-[100px]">Price</TableHead>
@@ -88,19 +94,37 @@ const CourseTable = () => {
         <TableBody>
           {data.courses.map((course) => (
             <TableRow className="hover:bg-gray-100" key={course._id}>
-              <TableCell className="font-medium">{course?.coursePrice || "NA"}</TableCell>
-              <TableCell><Badge className='bg-black text-white'>{course.isPublished ? "Published" : "Draft"}</Badge></TableCell>
+              <TableCell className="font-medium">
+                {course?.coursePrice || "NA"}
+              </TableCell>
+              <TableCell>
+                <Badge className="bg-black text-white">
+                  {course.isPublished ? "Published" : "Draft"}
+                </Badge>
+              </TableCell>
               <TableCell>{course.courseTitle}</TableCell>
               <TableCell className="text-right">
-                <Button className="hover:cursor-pointer" size='sm' variant="ghost" onClick={()=>navigate(`${course._id}`)}><Edit/></Button>
+                <Button
+                  className="hover:cursor-pointer"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => navigate(`${course._id}`)}
+                >
+                  <Edit />
+                </Button>
               </TableCell>
             </TableRow>
           ))}
         </TableBody>
         <TableFooter>
           <TableRow>
-            <TableCell colSpan={3}>Total</TableCell>
-            <TableCell className="text-right">$2,500.00</TableCell>
+            <TableCell colSpan={3} className="font-semibold">
+              Total ({courses.length}{" "}
+              {courses.length === 1 ? "course" : "courses"})
+            </TableCell>
+            <TableCell className="text-right font-semibold">
+              ₹{totalPrice.toLocaleString("en-IN")}
+            </TableCell>
           </TableRow>
         </TableFooter>
       </Table>

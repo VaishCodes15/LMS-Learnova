@@ -3,7 +3,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Button } from './components/ui/button'
 import { Moon, Sun } from 'lucide-react'
 
+
 const DarkMode = () => {
+  // const {setTheme} = useTheme();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

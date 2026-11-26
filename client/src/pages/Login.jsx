@@ -95,7 +95,7 @@ const navigate = useNavigate();
   // ]);
 
   return (
-    <div className="flex  w-full items-center justify-center mt-20 ">
+    <div className="flex  w-full items-center justify-center mt-10 ">
       <div className="w-full max-w-md">
         <Tabs defaultValue="login" className="flex w-full flex-col gap-3">
           {/* TabsList with light gray background and dark gray text for inactive items */}
