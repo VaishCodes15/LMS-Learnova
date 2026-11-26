@@ -1,10 +1,16 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
-import { useGetCourseProgressQuery, useUpdateLectureProgressMutation } from "@/features/api/courseProgressApi";
+import {
+  useCompleteCourseMutation,
+  useGetCourseProgressQuery,
+  useInCompleteCourseMutation,
+  useUpdateLectureProgressMutation,
+} from "@/features/api/courseProgressApi";
 import { CheckCircle, CheckCircle2, CirclePlay } from "lucide-react";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { toast } from "sonner";
 
 const CourseProgress = () => {
   const params = useParams();
@@ -13,6 +19,33 @@ const CourseProgress = () => {
     useGetCourseProgressQuery(courseId);
 
   const [updateLectureProgress] = useUpdateLectureProgressMutation();
+  const [
+    completeCourse,
+    { data: markCompleteData, isSuccess: completedSuccess },
+  ] = useCompleteCourseMutation();
+  const [
+    inCompleteCourse,
+    { data: markInCompleteData, isSuccess: inCompletedSuccess },
+  ] = useInCompleteCourseMutation();
+
+  useEffect(() => {
+    if (completedSuccess) {
+      refetch();
+      toast.success(markCompleteData?.message || "Course marked as completed!");
+    }
+    if (inCompletedSuccess) {
+      refetch();
+      toast.success(
+        markInCompleteData?.message || "Course marked as incompleted!",
+      );
+    }
+  }, [
+    completedSuccess,
+    inCompletedSuccess,
+    markCompleteData,
+    markInCompleteData,
+    refetch,
+  ]);
 
   const [currentLecture, setCurrentLecture] = useState(null);
 
@@ -32,22 +65,42 @@ const CourseProgress = () => {
     return progress.some((prog) => prog.lectureId === lectureId && prog.viewed);
   };
 
-  //Handle select a specific lec to watch
-  const handleSelectLecture = (lecture)=>{
-    setCurrentLecture(lecture);
-  }
-
-  const handleLectureProgress = async(lectureId)=>{
-    await updateLectureProgress({courseId,lectureId});
+  const handleLectureProgress = async (lectureId) => {
+    await updateLectureProgress({ courseId, lectureId });
     refetch();
-  }
+  };
+
+  //Handle select a specific lec to watch
+  const handleSelectLecture = (lecture) => {
+    setCurrentLecture(lecture);
+    handleLectureProgress(lecture._id);
+  };
+
+  const handleCompleteCourse = async () => {
+    await completeCourse(courseId);
+  };
+  const handleIncompleteCourse = async () => {
+    await inCompleteCourse(courseId);
+  };
 
   return (
     <div className="max-w-7xl mx-auto p-4 mt-20">
       {/* display course name */}
       <div className="flex justify-between mb-4">
         <h1 className="text-2xl font-bold">{courseTitle}</h1>
-        <Button className="text-white bg-black">Completed</Button>
+        <Button
+          variant={completed ? "outline" : "default"}
+          className="cursor-pointer text-white bg-black"
+          onClick={completed ? handleIncompleteCourse : handleCompleteCourse}
+        >
+          {completed ? (
+            <div className="flex items-center">
+              <CheckCircle className="h-4 w-4 mr-2" /> <span>Completed</span>
+            </div>
+          ) : (
+            "Mark as completed"
+          )}
+        </Button>
       </div>
 
       <div className="flex flex-col md:flex-row gap-6">
@@ -55,10 +108,12 @@ const CourseProgress = () => {
         <div className="flex-1 md:w-3/5 h-fit rounded-lg shadow-lg p-4">
           <div>
             <video
-              src={currentLecture?.videoUrl || initialLecture.videoUrl}
+              src={currentLecture?.videoUrl || initialLecture?.videoUrl}
               controls
               className="w-full h-auto md:rounded-lg"
-              onPlay={()=>handleLectureProgress(currentLecture?._id || initialLecture._id)}
+              onEnded={() =>
+                handleLectureProgress(currentLecture?._id || initialLecture._id)
+              }
             />
           </div>
           {/* display current watching lecture title */}
@@ -73,8 +128,8 @@ const CourseProgress = () => {
             {courseDetails?.lectures.map((lecture) => (
               <Card
                 key={lecture._id}
-                className={`py-0 hover:cursor-pointer mb-3 transition transform ${lecture._id === currentLecture?._id ? 'bg-gray-200' : 'dark:bg-gray-800'}`}
-                onClick={()=>handleSelectLecture(lecture)}
+                className={`py-0 hover:cursor-pointer mb-3 transition transform ${lecture._id === currentLecture?._id ? "bg-gray-200" : "dark:bg-gray-800"}`}
+                onClick={() => handleSelectLecture(lecture)}
               >
                 <CardContent className="flex items-center justify-between p-4">
                   <div className="flex items-center">

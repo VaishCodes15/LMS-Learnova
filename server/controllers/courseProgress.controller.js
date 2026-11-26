@@ -107,7 +107,7 @@ export const markAsCompleted = async (req, res) => {
     const { courseId } = req.params;
     const userId = req.id;
 
-    const courseProgress = await courseProgress.findOne({ courseId, userId });
+    const courseProgress = await CourseProgress.findOne({ courseId, userId });
     if (!courseProgress)
       return res.status(404).json({
         message: "course progress not found.",
@@ -129,7 +129,7 @@ export const markAsInCompleted = async (req, res) => {
     const { courseId } = req.params;
     const userId = req.id;
 
-    const courseProgress = await courseProgress.findOne({ courseId, userId });
+    const courseProgress = await CourseProgress.findOne({ courseId, userId });
     if (!courseProgress)
       return res.status(404).json({
         message: "course progress not found.",

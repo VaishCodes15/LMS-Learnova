@@ -18,6 +18,27 @@ export const courseApi = createApi({
       }),
       invalidatesTags: ["Refetch_Creator_Course"],
     }),
+    getSearchCourses:builder.query({
+      query:({searchQuery="",categories=[],sortByPrice=""})=>{
+        const cleanQuery = searchQuery ?? "";
+        //build query string
+        let queryString = `/search?query=${encodeURIComponent(searchQuery)}`;
+        //append category
+        if(categories && categories.length>0){
+          const categoriesString = categories.map(encodeURIComponent).join(",");
+          queryString += `&categories=${categoriesString}`
+        }
+
+        //append sortbyprice if available
+        if(sortByPrice){
+          queryString += `&sortByPrice=${encodeURIComponent(sortByPrice)}`
+        }
+        return {
+          url:queryString,
+          method:"GET",
+        }
+      }
+    }),
     getPublishedCourse: builder.query({
       query:()=>({
         url:"/published-courses",
@@ -97,6 +118,7 @@ export const courseApi = createApi({
 
 export const {
   useCreateCourseMutation,
+  useGetSearchCoursesQuery,
   useGetPublishedCourseQuery,
   useGetCreatorCourseQuery,
   useEditCourseMutation,
@@ -106,5 +128,5 @@ export const {
   useEditLectureMutation,
   useRemoveLectureMutation,
   useGetLectureByIdQuery,
-  usePublishCourseMutation,
+  usePublishCourseMutation
 } = courseApi;

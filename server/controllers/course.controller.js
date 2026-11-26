@@ -7,6 +7,7 @@ import {
   deleteVideoFromCloudinary,
   uploadMedia,
 } from "../utils/cloudinary.js";
+import { populate } from "dotenv";
 export const createCourse = async (req, res) => {
   try {
     const { courseTitle, category } = req.body;
@@ -161,25 +162,103 @@ export const createLecture = async (req, res) => {
   }
 };
 
-//get published course(show to students)
-export const getPublishedCourse = async(_,res)=>{
+export const searchCourse = async (req, res) => {
   try {
-    const courses = await Course.find({isPublished:true}).populate({path:"creator",select:"name photoUrl"});
-    if(!courses){
+    const { query = "", categories = [], sortByPrice = "" } = req.query;
+
+    const rawQuery = typeof query === "string" ? query.trim() : "";
+    const cleanQuery =
+      rawQuery === "" ||
+      rawQuery.toLowerCase() === "null" ||
+      rawQuery.toLowerCase() === "undefined"
+        ? ""
+        : rawQuery;
+
+    //create search query
+    const searchCriteria = {
+      isPublished: true,
+      };
+      // $or: [
+      //   { courseTitle: { $regex: query, $options: "i" } },
+      //   { subTitle: { $regex: query, $options: "i" } },
+      //   { category: { $regex: query, $options: "i" } },
+      // ],
+    if (cleanQuery !== "") {
+      searchCriteria.$or = [
+        { courseTitle: { $regex: cleanQuery, $options: "i" } },
+        { subTitle: { $regex: cleanQuery, $options: "i" } },
+        { category: { $regex: cleanQuery, $options: "i" } },
+      ];
+    }
+   
+    // Convert comma-separated string into array & match case-insensitively
+    const categoryList = Array.isArray(categories)
+      ? categories
+      : typeof categories === "string" && categories.trim() !== ""
+      ? categories.split(",").map((item) => item.trim()).filter(Boolean)
+      : [];
+
+    // if categories selected
+    // if (categories.length > 0) {
+    //   searchCriteria.category = { $in: categories };
+    // }
+    if (categoryList.length > 0) {
+      searchCriteria.category = {
+        $in: categoryList.map(
+          (cat) =>
+            new RegExp(
+              `^${cat.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+              "i"
+            )
+        ),
+      };
+    }
+    //define sorting order
+    const sortOptions = {};
+    if (sortByPrice === "low") {
+      sortOptions.coursePrice = 1; //sort by price in ascending order
+    } else if (sortByPrice === "high") {
+      sortOptions.coursePrice = -1; //descending order
+    }
+    const courses = await Course.find(searchCriteria)
+      .populate({ path: "creator", select: "name photoUrl" })
+      .sort(sortOptions);
+
+    return res.status(200).json({
+      success: true,
+      courses: courses || [],
+    });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to search courses",
+    });
+  }
+};
+
+//get published course(show to students)
+export const getPublishedCourse = async (_, res) => {
+  try {
+    const courses = await Course.find({ isPublished: true }).populate({
+      path: "creator",
+      select: "name photoUrl",
+    });
+    if (!courses) {
       res.status(404).json({
-        message:"Course not found!"
-      })
+        message: "Course not found!",
+      });
     }
     res.status(200).json({
       courses,
-    })
+    });
   } catch (error) {
     console.log(error);
     return res.status(500).json({
       message: "Failed to get published lecture",
     });
   }
-}
+};
 
 //get lecture logic
 export const getCourseLecture = async (req, res) => {
@@ -217,7 +296,7 @@ export const editLecture = async (req, res) => {
     if (lectureTitle) lecture.lectureTitle = lectureTitle;
     if (videoInfo?.videoUrl) lecture.videoUrl = videoInfo.videoUrl;
     if (videoInfo?.publicId) lecture.publicId = videoInfo.publicId;
-  lecture.isPreviewFree = isPreviewFree;
+    lecture.isPreviewFree = isPreviewFree;
 
     await lecture.save();
 
@@ -226,11 +305,11 @@ export const editLecture = async (req, res) => {
     if (course && !course.lectures.includes(lecture._id)) {
       course.lectures.push(lecture._id);
       await course.save();
-    };
+    }
     return res.status(200).json({
       lecture,
       message: "Lecture updated successfully.",
-    })
+    });
   } catch (error) {
     console.log(error);
     return res.status(500).json({
@@ -291,12 +370,12 @@ export const getLectureById = async (req, res) => {
 };
 
 //publish-unpublish course logic
-export const togglePublishCourse = async(req,res)=>{
-  try{
-const {courseId} = req.params;
-const {publish} = req.query;//true/false value
-const course = await Course.findById(courseId);
-if (!course) {
+export const togglePublishCourse = async (req, res) => {
+  try {
+    const { courseId } = req.params;
+    const { publish } = req.query; //true/false value
+    const course = await Course.findById(courseId);
+    if (!course) {
       return res.status(404).json({
         message: "Course not found!",
       });
@@ -306,12 +385,12 @@ if (!course) {
     await course.save();
     const statusMessage = course.isPublished ? "Published" : "Unpublished";
     return res.status(200).json({
-      message: `Course is ${statusMessage}`
-    })
-  }catch (error) {
+      message: `Course is ${statusMessage}`,
+    });
+  } catch (error) {
     console.log(error);
     return res.status(500).json({
       message: "Failed to update status",
     });
   }
-}
+};
