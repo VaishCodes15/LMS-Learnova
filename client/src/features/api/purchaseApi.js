@@ -16,6 +16,7 @@ export const purchaseApi = createApi({
         method: "POST",
         body: { courseId },
       }),
+      invalidatesTags: ["Course_Detail", "Purchased_Courses"],
     }),
     getCourseDetailWithStatus: builder.query({
       query: (courseId) => ({
@@ -23,6 +24,8 @@ export const purchaseApi = createApi({
         method: "GET",
       }),
       providesTags: ["Course_Detail"],
+      refetchOnMountOrArgChange: true,
+      refetchOnFocus: true,
     }),
     getPurchasedCourses: builder.query({
       query: () => ({
@@ -30,6 +33,7 @@ export const purchaseApi = createApi({
         method: "GET",
       }),
       providesTags: ["Purchased_Courses"],
+      refetchOnMountOrArgChange: true,
     }),
   }),
 });

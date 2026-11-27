@@ -394,3 +394,71 @@ export const togglePublishCourse = async (req, res) => {
     });
   }
 };
+
+
+// Remove course along with its lectures and Cloudinary media
+export const removeCourse = async (req, res) => {
+  try {
+    const { courseId } = req.params;
+    const course = await Course.findById(courseId);
+
+    if (!course) {
+      return res.status(404).json({
+        success: false,
+        message: "Course not found!",
+      });
+    }
+
+    // 1. Delete course thumbnail from Cloudinary if present
+    if (course.courseThumbnail) {
+      const thumbPublicId = course.courseThumbnail.split("/").pop().split(".")[0];
+      if (thumbPublicId) {
+        await deleteMediaFromCloudinary(thumbPublicId);
+      }
+    }
+
+    // 2. Find all lectures belonging to this course and delete their videos from Cloudinary
+    const lectures = await Lecture.find({ _id: { $in: course.lectures || [] } });
+    for (const lecture of lectures) {
+      if (lecture.publicId) {
+        await deleteVideoFromCloudinary(lecture.publicId);
+      }
+    }
+
+    // 3. Delete all lectures associated with this course from MongoDB
+    await Lecture.deleteMany({ _id: { $in: course.lectures || [] } });
+
+    // 4. Clean up enrolledCourses reference from Users (if User model is available)
+    try {
+      const { User } = await import("../models/user.model.js");
+      await User.updateMany(
+        { enrolledCourses: courseId },
+        { $pull: { enrolledCourses: courseId } }
+      );
+    } catch (userCleanupErr) {
+      console.log("User enrolledCourses cleanup skipped:", userCleanupErr.message);
+    }
+
+    // 5. Clean up CoursePurchase records for this course (if CoursePurchase model is available)
+    try {
+      const { CoursePurchase } = await import("../models/coursePurchase.model.js");
+      await CoursePurchase.deleteMany({ courseId });
+    } catch (purchaseCleanupErr) {
+      console.log("CoursePurchase cleanup skipped:", purchaseCleanupErr.message);
+    }
+
+    // 6. Delete the course itself
+    await Course.findByIdAndDelete(courseId);
+
+    return res.status(200).json({
+      success: true,
+      message: "Course and all its lectures removed successfully.",
+    });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to remove course",
+    });
+  }
+};

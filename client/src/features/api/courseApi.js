@@ -4,7 +4,11 @@ const COURSE_API = "http://localhost:8080/api/v1/course";
 
 export const courseApi = createApi({
   reducerPath: "courseApi",
-  tagTypes: ["Refetch_Creator_Course", "Refetch_Lecture"],
+  tagTypes: [
+    "Refetch_Creator_Course",
+    "Refetch_Lecture",
+    "Refetch_Published_Course",
+  ],
   baseQuery: fetchBaseQuery({
     baseUrl: COURSE_API,
     credentials: "include",
@@ -16,34 +20,36 @@ export const courseApi = createApi({
         method: "POST",
         body: { courseTitle, category },
       }),
-      invalidatesTags: ["Refetch_Creator_Course"],
+      invalidatesTags: ["Refetch_Creator_Course", "Refetch_Published_Course"],
     }),
-    getSearchCourses:builder.query({
-      query:({searchQuery="",categories=[],sortByPrice=""})=>{
+    getSearchCourses: builder.query({
+      query: ({ searchQuery = "", categories = [], sortByPrice = "" }) => {
         const cleanQuery = searchQuery ?? "";
         //build query string
         let queryString = `/search?query=${encodeURIComponent(searchQuery)}`;
         //append category
-        if(categories && categories.length>0){
+        if (categories && categories.length > 0) {
           const categoriesString = categories.map(encodeURIComponent).join(",");
-          queryString += `&categories=${categoriesString}`
+          queryString += `&categories=${categoriesString}`;
         }
 
         //append sortbyprice if available
-        if(sortByPrice){
-          queryString += `&sortByPrice=${encodeURIComponent(sortByPrice)}`
+        if (sortByPrice) {
+          queryString += `&sortByPrice=${encodeURIComponent(sortByPrice)}`;
         }
         return {
-          url:queryString,
-          method:"GET",
-        }
-      }
+          url: queryString,
+          method: "GET",
+        };
+      },
+      providesTags: ["Refetch_Published_Course"],
     }),
     getPublishedCourse: builder.query({
-      query:()=>({
-        url:"/published-courses",
-        method:"GET"
-      })
+      query: () => ({
+        url: "/published-courses",
+        method: "GET",
+      }),
+      providesTags: ["Refetch_Published_Course"],
     }),
     getCreatorCourse: builder.query({
       query: () => ({
@@ -58,7 +64,7 @@ export const courseApi = createApi({
         method: "PUT",
         body: formData,
       }),
-      invalidatesTags: ["Refetch_Creator_Course"],
+      invalidatesTags: ["Refetch_Creator_Course", "Refetch_Published_Course"],
     }),
     getCourseById: builder.query({
       query: (courseId) => ({
@@ -94,14 +100,18 @@ export const courseApi = createApi({
         method: "POST",
         body: { lectureTitle, videoInfo, isPreviewFree },
       }),
-      invalidatesTags: ["Refetch_Lecture","Refetch_Creator_Course"],
+      invalidatesTags: ["Refetch_Lecture", "Refetch_Creator_Course"],
     }),
     removeLecture: builder.mutation({
       query: (lectureId) => ({
         url: `/lecture/${lectureId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Refetch_Lecture","Refetch_Creator_Course"],
+      invalidatesTags: [
+        "Refetch_Lecture",
+        "Refetch_Creator_Course",
+        "Refetch_Published_Course",
+      ],
     }),
     getLectureById: builder.query({
       query: (lectureId) => ({
@@ -115,7 +125,15 @@ export const courseApi = createApi({
         url: `/${courseId}?publish=${query}`,
         method: "PATCH",
       }),
-      invalidatesTags: ["Refetch_Creator_Course"],
+      invalidatesTags: ["Refetch_Creator_Course","Refetch_Published_Course"],
+    }),
+    //remove course
+    removeCourse: builder.mutation({
+      query: (courseId) => ({
+        url: `/${courseId}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Refetch_Creator_Course", "Refetch_Lecture","Refetch_Published_Course"],
     }),
   }),
 });
@@ -127,10 +145,11 @@ export const {
   useGetCreatorCourseQuery,
   useEditCourseMutation,
   useGetCourseByIdQuery,
+  useRemoveCourseMutation,
   useCreateLectureMutation,
   useGetCourseLectureQuery,
   useEditLectureMutation,
   useRemoveLectureMutation,
   useGetLectureByIdQuery,
-  usePublishCourseMutation
+  usePublishCourseMutation,
 } = courseApi;
