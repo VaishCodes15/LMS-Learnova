@@ -4,6 +4,7 @@ const COURSE_PURCHASE_API = "http://localhost:8080/api/v1/purchase";
 
 export const purchaseApi = createApi({
   reducerPath: "purchaseApi",
+  tagTypes: ["Course_Detail", "Purchased_Courses"],
   baseQuery: fetchBaseQuery({
     baseUrl: COURSE_PURCHASE_API,
     credentials: "include",
@@ -21,12 +22,14 @@ export const purchaseApi = createApi({
         url: `/course/${courseId}/detail-with-status`,
         method: "GET",
       }),
+      providesTags: ["Course_Detail"],
     }),
     getPurchasedCourses: builder.query({
       query: () => ({
         url: `/`,
         method: "GET",
       }),
+      providesTags: ["Purchased_Courses"],
     }),
   }),
 });

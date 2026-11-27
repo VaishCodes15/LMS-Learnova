@@ -8,7 +8,7 @@ import {
   useUpdateLectureProgressMutation,
 } from "@/features/api/courseProgressApi";
 import { CheckCircle, CheckCircle2, CirclePlay } from "lucide-react";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -28,15 +28,19 @@ const CourseProgress = () => {
     { data: markInCompleteData, isSuccess: inCompletedSuccess },
   ] = useInCompleteCourseMutation();
 
+  const [currentLecture, setCurrentLecture] = useState(null);
+  const autoCompletedRef = useRef(false);
+
   useEffect(() => {
     if (completedSuccess) {
       refetch();
       toast.success(markCompleteData?.message || "Course marked as completed!");
     }
     if (inCompletedSuccess) {
+      autoCompletedRef.current = false;
       refetch();
       toast.success(
-        markInCompleteData?.message || "Course marked as incompleted!",
+        markInCompleteData?.message || "Course marked as incompleted!"
       );
     }
   }, [
@@ -47,114 +51,169 @@ const CourseProgress = () => {
     refetch,
   ]);
 
-  const [currentLecture, setCurrentLecture] = useState(null);
-
   if (isLoading) return <p>Loading...</p>;
   if (isError) return <p>Failed to load course details</p>;
 
-  console.log(data);
-
   const { courseDetails, progress, completed } = data.data;
   const { courseTitle } = courseDetails;
+  const lectures = courseDetails?.lectures || [];
 
-  //initialize 1st lec is not exist
-  const initialLecture =
-    currentLecture || (courseDetails.lectures && courseDetails.lectures[0]);
+  const activeLecture = currentLecture || lectures[0];
 
   const isLectureCompleted = (lectureId) => {
     return progress.some((prog) => prog.lectureId === lectureId && prog.viewed);
   };
 
-  const handleLectureProgress = async (lectureId) => {
-    await updateLectureProgress({ courseId, lectureId });
-    refetch();
+  const completedLecturesCount = lectures.filter((lec) =>
+    isLectureCompleted(lec._id)
+  ).length;
+
+  // Sirf video end hone par lecture complete mark hoga
+  const handleLectureCompleted = async (lectureId) => {
+    if (!lectureId) return;
+
+    const alreadyCompleted = isLectureCompleted(lectureId);
+    if (!alreadyCompleted) {
+      await updateLectureProgress({ courseId, lectureId });
+    }
+
+    const updatedRefetched = await refetch();
+    const latestProgress = updatedRefetched?.data?.data?.progress || [];
+    const totalDone = lectures.filter((lec) =>
+      latestProgress.some((p) => p.lectureId === lec._id && p.viewed)
+    ).length;
+
+    if (
+      lectures.length > 0 &&
+      totalDone === lectures.length &&
+      !completed &&
+      !autoCompletedRef.current
+    ) {
+      autoCompletedRef.current = true;
+      await completeCourse(courseId);
+    }
   };
 
-  //Handle select a specific lec to watch
+  // Click karne par sirf lecture switch hoga (green nahi hoga)
   const handleSelectLecture = (lecture) => {
     setCurrentLecture(lecture);
-    handleLectureProgress(lecture._id);
   };
 
   const handleCompleteCourse = async () => {
     await completeCourse(courseId);
   };
+
   const handleIncompleteCourse = async () => {
+    autoCompletedRef.current = false;
     await inCompleteCourse(courseId);
   };
 
+  const activeLectureIndex = lectures.findIndex(
+    (lec) => lec._id === activeLecture?._id
+  );
+
   return (
     <div className="max-w-7xl mx-auto p-4 mt-0">
-      {/* display course name */}
-      <div className="flex justify-between mb-4">
+      {/* display course name & completion action */}
+      <div className="flex items-start justify-between gap-4 mb-4">
         <h1 className="text-2xl font-bold">{courseTitle}</h1>
-        <Button
-          variant={completed ? "outline" : "default"}
-          className="cursor-pointer text-white bg-black"
-          onClick={completed ? handleIncompleteCourse : handleCompleteCourse}
-        >
-          {completed ? (
-            <div className="flex items-center">
-              <CheckCircle className="h-4 w-4 mr-2" /> <span>Completed</span>
-            </div>
-          ) : (
-            "Mark as completed"
-          )}
-        </Button>
+
+        <div className="flex flex-col items-end gap-1.5">
+          <Button
+            variant={completed ? "outline" : "default"}
+            className="cursor-pointer text-white bg-black"
+            onClick={completed ? handleIncompleteCourse : handleCompleteCourse}
+          >
+            {completed ? (
+              <div className="flex items-center">
+                <CheckCircle className="h-4 w-4 mr-2" /> <span>Completed</span>
+              </div>
+            ) : (
+              "Mark as completed"
+            )}
+          </Button>
+          <span className="text-xs font-medium text-muted-foreground tracking-wide">
+            {completedLecturesCount}/{lectures.length} complete
+          </span>
+        </div>
       </div>
 
       <div className="flex flex-col md:flex-row gap-6">
         {/* video section */}
         <div className="flex-1 md:w-3/5 h-fit rounded-lg shadow-lg p-4">
           <div>
-            <video
-              src={currentLecture?.videoUrl || initialLecture?.videoUrl}
-              controls
-              className="w-full h-auto md:rounded-lg"
-              onEnded={() =>
-                handleLectureProgress(currentLecture?._id || initialLecture._id)
-              }
-            />
+            {activeLecture?.videoUrl ? (
+              <video
+                key={activeLecture._id}
+                src={activeLecture.videoUrl}
+                controls
+                className="w-full h-auto md:rounded-lg"
+                onEnded={() => handleLectureCompleted(activeLecture._id)}
+              />
+            ) : (
+              <div className="w-full aspect-video flex items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                No video available for this lecture.
+              </div>
+            )}
           </div>
           {/* display current watching lecture title */}
           <div className="mt-2">
-            <h3 className="font-medium text-lg">{`Lecture ${courseDetails.lectures.findIndex((lec) => lec._id === (currentLecture?._id || initialLecture._id)) + 1} : ${currentLecture?.lectureTitle || initialLecture.lectureTitle}`}</h3>
+            <h3 className="font-medium text-lg">
+              {activeLecture
+                ? `Lecture ${
+                    activeLectureIndex >= 0 ? activeLectureIndex + 1 : 1
+                  } : ${activeLecture.lectureTitle}`
+                : "No lecture available"}
+            </h3>
           </div>
         </div>
+
         {/* lecture sidebar */}
         <div className="flex flex-col w-full md:w-2/5 border-t md:border-t-0 md:border-l border-gray-200 md:pl-4 pt-4 md:pt-0">
           <h2 className="font-semibold text-xl mb-4">Course Lectures</h2>
           <div className="flex-1 text-sm">
-            {courseDetails?.lectures.map((lecture) => (
-              <Card
-                key={lecture._id}
-                className={`py-0 hover:cursor-pointer mb-3 transition transform ${lecture._id === currentLecture?._id ? "bg-gray-200" : "dark:bg-gray-800"}`}
-                onClick={() => handleSelectLecture(lecture)}
-              >
-                <CardContent className="flex items-center justify-between p-4">
-                  <div className="flex items-center">
-                    {isLectureCompleted(lecture._id) ? (
-                      <CheckCircle2 sixe={24} className="text-green-500 mr-2" />
-                    ) : (
-                      <CirclePlay className="text-gray-500 mr-2" />
-                    )}
-                    <div>
-                      <CardTitle className="text-lg font-medium">
-                        {lecture.lectureTitle}
-                      </CardTitle>
+            {lectures.map((lecture) => {
+              const done = isLectureCompleted(lecture._id);
+              const isSelected = lecture._id === activeLecture?._id;
+              return (
+                <Card
+                  key={lecture._id}
+                  className={`py-0 hover:cursor-pointer mb-3 transition transform ${
+                    isSelected ? "bg-gray-200" : "dark:bg-gray-800"
+                  }`}
+                  onClick={() => handleSelectLecture(lecture)}
+                >
+                  <CardContent className="flex items-center justify-between p-4">
+                    <div className="flex items-center">
+                      {done ? (
+                        <CheckCircle2
+                          size={20}
+                          className="text-green-500 mr-2 shrink-0"
+                        />
+                      ) : (
+                        <CirclePlay
+                          size={20}
+                          className="text-gray-500 mr-2 shrink-0"
+                        />
+                      )}
+                      <div>
+                        <CardTitle className="text-lg font-medium">
+                          {lecture.lectureTitle}
+                        </CardTitle>
+                      </div>
                     </div>
-                  </div>
-                  {isLectureCompleted(lecture._id) && (
-                    <Badge
-                      variant="outline"
-                      className="text-green-700 bg-green-100"
-                    >
-                      Completed
-                    </Badge>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
+                    {done && (
+                      <Badge
+                        variant="outline"
+                        className="text-green-700 bg-green-100"
+                      >
+                        Completed
+                      </Badge>
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         </div>
       </div>

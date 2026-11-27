@@ -1,22 +1,20 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Dialog,
+  DialogTrigger,
 } from "@/components/ui/dialog";
-import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Loader2 } from "lucide-react";
-import { DialogTrigger } from "radix-ui/dialog";
-
 import React, { useEffect, useState } from "react";
 import Course from "./Course";
 import {
-  useLoadUserQuery, 
+  useLoadUserQuery,
   useUpdateUserMutation,
 } from "@/features/api/authApi";
 import { toast } from "sonner";
@@ -28,19 +26,18 @@ const Profile = () => {
   const { data, isLoading, refetch } = useLoadUserQuery();
   const [
     updateUser,
-    { data: updateUserData, isLoading: updateUserLoading,error, isError, isSuccess },
+    { data: updateUserData, isLoading: updateUserLoading, error, isError, isSuccess },
   ] = useUpdateUserMutation();
 
-  //msg display 
-  useEffect(()=>{
-    if(isSuccess){
+  useEffect(() => {
+    if (isSuccess) {
       refetch();
-      toast.success(data.message || "Profile updated.");
+      toast.success(updateUserData?.message || data?.message || "Profile updated.");
     }
-    if(isError){
-      toast.error(error.message || "Failed to update profile.");
+    if (isError) {
+      toast.error(error?.data?.message || error?.message || "Failed to update profile.");
     }
-  },[error,updateUserData,isSuccess,isError])
+  }, [error, updateUserData, data, isSuccess, isError, refetch]);
 
   const onChangeHandler = (e) => {
     const file = e.target.files?.[0];
@@ -48,19 +45,22 @@ const Profile = () => {
   };
 
   const updateUserHandler = async () => {
-   const formData = new FormData();
-   formData.append("name", name);
-   formData.append("profilePhoto", profilePhoto);
-   await updateUser(formData);
+    const formData = new FormData();
+    formData.append("name", name);
+    formData.append("profilePhoto", profilePhoto);
+    await updateUser(formData);
   };
 
-  useEffect(()=>{
+  useEffect(() => {
     refetch();
-  },[]);
+  }, [refetch]);
 
   if (isLoading) return <h1>Profile Loading...</h1>;
 
-  const user  = data && data.user;
+  const user = data && data.user;
+  const publishedEnrolledCourses = (user?.enrolledCourses || []).filter(
+    (course) => course && course.isPublished !== false
+  );
 
   return (
     <div className="my-10 max-w-4xl mx-auto px-4">
@@ -163,10 +163,10 @@ const Profile = () => {
       <div>
         <h1 className="font-medium text-lg">Courses you're enrolled in</h1>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 my-5">
-          {user.enrolledCourses.length === 0 ? (
+          {publishedEnrolledCourses.length === 0 ? (
             <h1>You haven't enrolled yet</h1>
           ) : (
-            user.enrolledCourses.map((course) => (
+            publishedEnrolledCourses.map((course) => (
               <Course course={course} key={course._id} />
             ))
           )}

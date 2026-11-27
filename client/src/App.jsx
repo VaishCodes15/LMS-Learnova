@@ -99,6 +99,10 @@ const appRouter = createBrowserRouter([
         ),
         children: [
           {
+            index: true,
+            element: <Dashboard />,
+          },
+          {
             path: "dashboard",
             element: <Dashboard />,
           },
