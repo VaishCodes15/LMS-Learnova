@@ -71,7 +71,7 @@
 //     }
 //   };
 
-//   //toast msg 
+//   //toast msg
 //   // useEffect(() => {
 //   //   if(registerIsSuccess && registerData){
 //   //     toast.success(registerData.message || "Signup successful.")
@@ -177,7 +177,7 @@
 //                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
 //                         Please wait
 //                       </>
-//                     ) : 
+//                     ) :
 //                       "Signup"
 //                     }
 //                   </Button>
@@ -233,7 +233,7 @@
 //                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
 //                         Please wait
 //                       </>
-//                     ) : 
+//                     ) :
 //                       "Login"
 //                     }
 //                   </Button>
@@ -276,7 +276,11 @@ const Login = () => {
     name: "",
     email: "",
     password: "",
+    role: "student",
   });
+
+  const [activeTab, setActiveTab] = useState("login");
+
   const [loginInput, setLoginInput] = useState({ email: "", password: "" });
 
   const [showSignupPassword, setShowSignupPassword] = useState(false);
@@ -304,9 +308,13 @@ const Login = () => {
     try {
       const res = await action(inputData).unwrap();
       toast.success(
-        res?.message || `${type === "signup" ? "Signup" : "Login"} successful.`
+        res?.message || `${type === "signup" ? "Signup" : "Login"} successful.`,
       );
-      navigate("/");
+      if (type === "signup") {
+        setActiveTab("login");
+      } else {
+        navigate("/");
+      }
     } catch (err) {
       toast.error(err?.data?.message || "Something went wrong.");
     }
@@ -315,7 +323,12 @@ const Login = () => {
   return (
     <div className="flex w-full items-center justify-center mt-10">
       <div className="w-full max-w-md">
-        <Tabs defaultValue="login" className="flex w-full flex-col gap-3">
+        <Tabs
+          defaultValue="login"
+          className="flex w-full flex-col gap-3"
+          value={activeTab}
+          onValueChange={setActiveTab}
+        >
           {/* TabsList with light gray background and dark gray text for inactive items */}
           <TabsList className="grid h-11 w-full grid-cols-2 bg-slate-100 p-1 text-slate-600">
             <TabsTrigger
@@ -398,6 +411,20 @@ const Login = () => {
                       )}
                     </button>
                   </div>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="signup-role">Role</Label>
+                  <select
+                    id="signup-role"
+                    name="role"
+                    value={signupInput.role}
+                    onChange={(e) => changeInputHandler(e, "signup")}
+                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  >
+                    <option value="student">Student</option>
+                    <option value="instructor">Instructor</option>
+                  </select>
                 </div>
 
                 <div className="pt-1">

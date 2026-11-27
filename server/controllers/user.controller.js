@@ -6,7 +6,7 @@ import { deleteMediaFromCloudinary, uploadMedia } from "../utils/cloudinary.js";
 //for signup
 export const register = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password,role } = req.body;
     if (!name || !email || !password) {
       return res.status(400).json({
         success: false,
@@ -20,11 +20,19 @@ export const register = async (req, res) => {
         message: "User already exist with this email.",
       });
     }
+
+    const allowedRoles = ["student", "instructor"];
+    const normalizedRole =
+      typeof role === "string" && allowedRoles.includes(role.toLowerCase())
+        ? role.toLowerCase()
+        : "student";
+
     const hashedPassword = await bcrypt.hash(password, 10);
     await User.create({
       name,
       email,
       password: hashedPassword,
+      role: normalizedRole,
     });
     return res.status(201).json({
       success: true,

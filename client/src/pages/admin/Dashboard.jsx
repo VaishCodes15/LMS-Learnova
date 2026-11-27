@@ -1,22 +1,37 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useGetPurchasedCoursesQuery } from "@/features/api/purchaseApi";
 import React from "react";
-import { CartesianGrid, LineChart, Line,ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  CartesianGrid,
+  LineChart,
+  Line,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 const Dashboard = () => {
-  const {data,isSuccess,isError,isLoading}= useGetPurchasedCoursesQuery();
-  
-  if(isLoading) return <h1>Laoding...</h1>
-  if(isError) return <h1 className="text-red-500">Failed to get purchased course</h1>
+  const { data, isSuccess, isError, isLoading } = useGetPurchasedCoursesQuery(
+    undefined,
+    { refetchOnMountOrArgChange: true },
+  );
+
+  if (isLoading) return <h1>Laoding...</h1>;
+  if (isError)
+    return <h1 className="text-red-500">Failed to get purchased course</h1>;
 
   //
-  const {purchasedCourse} = data ||[];
-  const courseData = purchasedCourse.map((course)=>({
-    name:course.courseId.courseTitle,
-    price:course.courseId.coursePrice
-  }))
+  const { purchasedCourse } = data || [];
+  const courseData = purchasedCourse.map((course) => ({
+    name: course.courseId.courseTitle,
+    price: course.courseId.coursePrice,
+  }));
 
-  const totalRevenue = purchasedCourse.reduce((acc,element)=>acc+(element.amount || 0),0);
+  const totalRevenue = purchasedCourse.reduce(
+    (acc, element) => acc + (element.amount || 0),
+    0,
+  );
 
   const totalSales = purchasedCourse.length;
 

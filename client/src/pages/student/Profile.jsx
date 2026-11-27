@@ -22,6 +22,7 @@ import { toast } from "sonner";
 const Profile = () => {
   const [name, setName] = useState("");
   const [profilePhoto, setProfilePhoto] = useState("");
+  const [open, setOpen] = useState(false);
 
   const { data, isLoading, refetch } = useLoadUserQuery();
   const [
@@ -29,13 +30,25 @@ const Profile = () => {
     { data: updateUserData, isLoading: updateUserLoading, error, isError, isSuccess },
   ] = useUpdateUserMutation();
 
+  // User ka existing name input mein pre-fill karein
+  useEffect(() => {
+    if (data?.user?.name) {
+      setName(data.user.name);
+    }
+  }, [data]);
+
   useEffect(() => {
     if (isSuccess) {
       refetch();
-      toast.success(updateUserData?.message || data?.message || "Profile updated.");
+      setOpen(false);
+      toast.success(
+        updateUserData?.message || data?.message || "Profile updated."
+      );
     }
     if (isError) {
-      toast.error(error?.data?.message || error?.message || "Failed to update profile.");
+      toast.error(
+        error?.data?.message || error?.message || "Failed to update profile."
+      );
     }
   }, [error, updateUserData, data, isSuccess, isError, refetch]);
 
@@ -46,8 +59,10 @@ const Profile = () => {
 
   const updateUserHandler = async () => {
     const formData = new FormData();
-    formData.append("name", name);
-    formData.append("profilePhoto", profilePhoto);
+    formData.append("name", name.trim() || data?.user?.name || "");
+    if (profilePhoto) {
+      formData.append("profilePhoto", profilePhoto);
+    }
     await updateUser(formData);
   };
 
@@ -69,7 +84,10 @@ const Profile = () => {
         <div className="flex flex-col items-center">
           <Avatar className="h-24 w-24 md:h-32 md:w-32 mb-4">
             <AvatarImage
-              src={user?.photoUrl || "https://github.com/shadcn.png"}
+              src={
+                user?.photoUrl ||
+                "https://static.vecteezy.com/system/resources/thumbnails/022/014/184/small/user-icon-member-login-isolated-vector.jpg"
+              }
               alt="@shadcn"
             />
             <AvatarFallback>CN</AvatarFallback>
@@ -102,7 +120,15 @@ const Profile = () => {
               </span>
             </h1>
           </div>
-          <Dialog>
+          <Dialog
+            open={open}
+            onOpenChange={(isOpen) => {
+              setOpen(isOpen);
+              if (isOpen && user?.name) {
+                setName(user.name);
+              }
+            }}
+          >
             <DialogTrigger asChild>
               <Button
                 size="sm"

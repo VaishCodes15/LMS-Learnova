@@ -394,17 +394,25 @@ export const getCourseDetailWithPurchaseStatus = async (req, res) => {
   }
 };
 
-//display sales data to dashboard
-export const getAllPurchasedCourse = async (_, res) => {
+// Display sales data belonging only to the logged-in instructor
+export const getAllPurchasedCourse = async (req, res) => {
   try {
-    const purchasedCourse = await CoursePurchase.find({
+    const instructorId = req.id;
+
+    const allCompletedPurchases = await CoursePurchase.find({
       status: "completed",
-    }).populate("courseId");
-    if (!purchasedCourse) {
-      return res.status(404).json({
-        purchasedCourse: [],
-      });
-    }
+    }).populate({
+      path: "courseId",
+      select: "courseTitle coursePrice creator",
+    });
+
+    const purchasedCourse = (allCompletedPurchases || []).filter(
+      (item) =>
+        item.courseId &&
+        item.courseId.creator &&
+        item.courseId.creator.toString() === instructorId.toString()
+    );
+
     return res.status(200).json({
       purchasedCourse,
     });
