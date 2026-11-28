@@ -17,6 +17,7 @@ import EditLecture from "./pages/admin/lecture/EditLecture";
 import CourseDetail from "./pages/student/CourseDetail";
 import CourseProgress from "./pages/student/CourseProgress";
 import SearchPage from "./pages/student/SearchPage";
+import VerifyEmail from "./pages/VerifyEmail";
 import {
   AdminRoute,
   AuthenticatedUser,
@@ -45,6 +46,10 @@ const appRouter = createBrowserRouter([
             <Login />
           </AuthenticatedUser>
         ),
+      },
+      {
+        path: "verify-email/:token",
+        element: <VerifyEmail />,
       },
       {
         path: "my-learning",

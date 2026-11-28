@@ -27,6 +27,16 @@ const userSchema = new mongoose.Schema({
   photoUrl:{
     type:String,
     default:""
+  },
+   isVerified:{
+    type:Boolean,
+    default:false
+  },
+  verificationToken:{
+    type:String
+  },
+  verificationTokenExpiry:{
+    type:Date
   }
 },{timestamps:true});
 

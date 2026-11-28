@@ -2,11 +2,22 @@ import { User } from "../models/user.model.js";
 import bcrypt from "bcryptjs";
 import { generateToken } from "../utils/generateToken.js";
 import { deleteMediaFromCloudinary, uploadMedia } from "../utils/cloudinary.js";
+import crypto from "crypto";
+import { sendVerificationEmail } from "../utils/sendEmail.js";
+
+const createVerificationToken = () => {
+  const rawToken = crypto.randomBytes(32).toString("hex");
+  const hashedToken = crypto
+    .createHash("sha256")
+    .update(rawToken)
+    .digest("hex");
+  return { rawToken, hashedToken };
+};
 
 //for signup
 export const register = async (req, res) => {
   try {
-    const { name, email, password,role } = req.body;
+    const { name, email, password, role } = req.body;
     if (!name || !email || !password) {
       return res.status(400).json({
         success: false,
@@ -28,15 +39,43 @@ export const register = async (req, res) => {
         : "student";
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    await User.create({
+    // await User.create({
+    //   name,
+    //   email,
+    //   password: hashedPassword,
+    //   role: normalizedRole,
+    // });
+    // return res.status(201).json({
+    //   success: true,
+    //   message: "Account created successfully.",
+    // });
+    const { rawToken, hashedToken } = createVerificationToken();
+
+    const newUser = await User.create({
       name,
       email,
       password: hashedPassword,
       role: normalizedRole,
+      isVerified: false,
+      verificationToken: hashedToken,
+      verificationTokenExpiry: Date.now() + 24 * 60 * 60 * 1000,
     });
+
+    try {
+      await sendVerificationEmail(newUser, rawToken);
+    } catch (mailError) {
+      console.log(mailError);
+      await User.findByIdAndDelete(newUser._id);
+      return res.status(500).json({
+        success: false,
+        message: "Could not send verification email. Please try again.",
+      });
+    }
+
     return res.status(201).json({
       success: true,
-      message: "Account created successfully.",
+      message:
+        "Account created successfully. Please check your email to verify your account.",
     });
   } catch (error) {
     console.log(error);
@@ -71,6 +110,14 @@ export const login = async (req, res) => {
         message: "Incorrect email or password.",
       });
     }
+    if (!user.isVerified && user.verificationToken) {
+      return res.status(403).json({
+        success: false,
+        needsVerification: true,
+        message:
+          "Please verify your email before logging in. Check your inbox.",
+      });
+    }
     generateToken(res, user, `Welcome back ${user.name}`);
   } catch (error) {
     console.log(error);
@@ -78,6 +125,83 @@ export const login = async (req, res) => {
       success: false,
       message: "Failed to login",
     });
+  }
+};
+
+//verify email
+export const verifyEmail = async (req, res) => {
+  try {
+    const hashedToken = crypto
+      .createHash("sha256")
+      .update(req.params.token)
+      .digest("hex");
+    const user = await User.findOne({
+      verificationToken: hashedToken,
+      verificationTokenExpiry: { $gt: Date.now() },
+    });
+    if (!user) {
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: "Verification link is invalid or has expired.",
+        });
+    }
+    user.isVerified = true;
+    user.verificationToken = undefined;
+    user.verificationTokenExpiry = undefined;
+    await user.save();
+    return res
+      .status(200)
+      .json({
+        success: true,
+        message: "Email verified successfully. You can now log in.",
+      });
+  } catch (error) {
+    console.log(error);
+    return res
+      .status(500)
+      .json({ success: false, message: "Failed to verify email" });
+  }
+};
+
+//resend verification email
+export const resendVerificationEmail = async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email)
+      return res
+        .status(400)
+        .json({ success: false, message: "Email is required." });
+    const user = await User.findOne({ email });
+    if (!user)
+      return res
+        .status(404)
+        .json({ success: false, message: "No account found with this email." });
+    if (user.isVerified)
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: "Email is already verified. Please log in.",
+        });
+
+    const { rawToken, hashedToken } = createVerificationToken();
+    user.verificationToken = hashedToken;
+    user.verificationTokenExpiry = Date.now() + 24 * 60 * 60 * 1000;
+    await user.save();
+    await sendVerificationEmail(user, rawToken);
+    return res
+      .status(200)
+      .json({
+        success: true,
+        message: "Verification email sent again. Please check your inbox.",
+      });
+  } catch (error) {
+    console.log(error);
+    return res
+      .status(500)
+      .json({ success: false, message: "Failed to resend verification email" });
   }
 };
 
@@ -101,13 +225,15 @@ export const logout = async (_, res) => {
 export const getUserProfile = async (req, res) => {
   try {
     const userId = req.id;
-    const user = await User.findById(userId).select("-password").populate({
-    path: "enrolledCourses",
-    populate: {
-      path: "creator",
-      select: "name photoUrl",
-    },
-  });
+    const user = await User.findById(userId)
+      .select("-password")
+      .populate({
+        path: "enrolledCourses",
+        populate: {
+          path: "creator",
+          select: "name photoUrl",
+        },
+      });
     if (!user) {
       return res.status(404).json({
         message: "Profile not found",
