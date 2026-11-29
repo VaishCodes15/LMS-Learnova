@@ -19,7 +19,7 @@ import {
 } from "@/features/api/authApi";
 import { Eye, EyeOff, Loader2, MailWarning } from "lucide-react";
 import { toast } from "sonner";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 const Login = () => {
   const [signupInput, setSignupInput] = useState({
@@ -258,7 +258,16 @@ const Login = () => {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="login-password">Password</Label>
+                  {/* <Label htmlFor="login-password">Password</Label> */}
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="login-password">Password</Label>
+                    <Link
+                      to="/forgot-password"
+                      className="text-sm text-blue-600 hover:underline dark:text-blue-400"
+                    >
+                      Forgot password?
+                    </Link>
+                  </div>
                   <div className="relative">
                     <Input
                       id="login-password"
@@ -289,11 +298,27 @@ const Login = () => {
                   <div className="flex flex-col gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
                     <div className="flex items-center gap-2">
                       <MailWarning className="h-4 w-4 shrink-0" />
-                      <span>Verify your email (<b>{unverifiedEmail}</b>) before logging in. Didn't get the email?</span>
+                      <span>
+                        Verify your email (<b>{unverifiedEmail}</b>) before
+                        logging in. Didn't get the email?
+                      </span>
                     </div>
-                    <Button type="button" variant="outline" size="sm" className="w-fit cursor-pointer"
-                      disabled={resendIsLoading} onClick={handleResendVerification}>
-                      {resendIsLoading ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />Sending...</>) : "Resend verification email"}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="w-fit cursor-pointer"
+                      disabled={resendIsLoading}
+                      onClick={handleResendVerification}
+                    >
+                      {resendIsLoading ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Sending...
+                        </>
+                      ) : (
+                        "Resend verification email"
+                      )}
                     </Button>
                   </div>
                 )}

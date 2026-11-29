@@ -18,6 +18,8 @@ import CourseDetail from "./pages/student/CourseDetail";
 import CourseProgress from "./pages/student/CourseProgress";
 import SearchPage from "./pages/student/SearchPage";
 import VerifyEmail from "./pages/VerifyEmail";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import {
   AdminRoute,
   AuthenticatedUser,
@@ -50,6 +52,18 @@ const appRouter = createBrowserRouter([
       {
         path: "verify-email/:token",
         element: <VerifyEmail />,
+      },
+            {
+        path: "forgot-password",
+        element: (
+          <AuthenticatedUser>
+            <ForgotPassword />
+          </AuthenticatedUser>
+        ),
+      },
+      {
+        path: "reset-password/:token",
+        element: <ResetPassword />,
       },
       {
         path: "my-learning",

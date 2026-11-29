@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { generateToken } from "../utils/generateToken.js";
 import { deleteMediaFromCloudinary, uploadMedia } from "../utils/cloudinary.js";
 import crypto from "crypto";
-import { sendVerificationEmail } from "../utils/sendEmail.js";
+import { sendVerificationEmail,sendResetPasswordEmail } from "../utils/sendEmail.js";
 
 const createVerificationToken = () => {
   const rawToken = crypto.randomBytes(32).toString("hex");
@@ -202,6 +202,76 @@ export const resendVerificationEmail = async (req, res) => {
     return res
       .status(500)
       .json({ success: false, message: "Failed to resend verification email" });
+  }
+};
+
+//forgot password - send reset link to email
+export const forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ success: false, message: "Email is required." });
+    }
+    const genericMessage = "If an account exists with this email, a password reset link has been sent.";
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(200).json({ success: true, message: genericMessage });
+    }
+
+    const { rawToken, hashedToken } = createVerificationToken();
+    user.resetPasswordToken = hashedToken;
+    user.resetPasswordExpiry = Date.now() + 15 * 60 * 1000; // 15 minutes
+    await user.save();
+
+    try {
+      await sendResetPasswordEmail(user, rawToken);
+    } catch (mailError) {
+      console.log(mailError);
+      user.resetPasswordToken = undefined;
+      user.resetPasswordExpiry = undefined;
+      await user.save();
+      return res.status(500).json({ success: false, message: "Could not send reset email. Please try again." });
+    }
+
+    return res.status(200).json({ success: true, message: genericMessage });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ success: false, message: "Failed to process request" });
+  }
+};
+
+//reset password - user submits new password with token from email
+export const resetPassword = async (req, res) => {
+  try {
+    const { token } = req.params;
+    const { password } = req.body;
+    if (!password || password.length < 6) {
+      return res.status(400).json({ success: false, message: "Password must be at least 6 characters." });
+    }
+
+    const hashedToken = crypto.createHash("sha256").update(token).digest("hex");
+    const user = await User.findOne({
+      resetPasswordToken: hashedToken,
+      resetPasswordExpiry: { $gt: Date.now() },
+    });
+    if (!user) {
+      return res.status(400).json({ success: false, message: "Reset link is invalid or has expired." });
+    }
+
+    user.password = await bcrypt.hash(password, 10);
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpiry = undefined;
+    // user proved they own this email, so mark it verified too
+    user.isVerified = true;
+    user.verificationToken = undefined;
+    user.verificationTokenExpiry = undefined;
+    await user.save();
+
+    return res.status(200).json({ success: true, message: "Password reset successfully. You can now log in." });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ success: false, message: "Failed to reset password" });
   }
 };
 

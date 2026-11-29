@@ -31,3 +31,22 @@ export const sendVerificationEmail = async (user, token) => {
     html,
   });
 };
+
+
+// Email sent when user clicks "Forgot password"
+export const sendResetPasswordEmail = async (user, token) => {
+  const resetUrl = `${process.env.CLIENT_URL}/reset-password/${token}`;
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;border:1px solid #e5e7eb;border-radius:8px">
+      <h2 style="color:#111827">Reset your password</h2>
+      <p>Hi <b>${user.name}</b>,</p>
+      <p>We received a request to reset the password for your Learnova account.
+         Click the button below to choose a new password.</p>
+      <p style="text-align:center;margin:28px 0">
+        <a href="${resetUrl}" style="background:#111827;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none">Reset Password</a>
+      </p>
+      <p style="font-size:13px;color:#6b7280">This link expires in 15 minutes. If the button does not work, copy this link:<br/>${resetUrl}</p>
+      <p style="font-size:13px;color:#6b7280">If you did not request a password reset, you can safely ignore this email.</p>
+    </div>`;
+  return sendEmail({ to: user.email, subject: "Learnova - Reset your password", html });
+};
