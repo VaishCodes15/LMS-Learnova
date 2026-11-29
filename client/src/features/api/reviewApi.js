@@ -22,7 +22,9 @@ export const reviewApi = createApi({
   endpoints: (builder) => ({
     getCourseReviews: builder.query({
       query: (courseId) => ({ url: `/${courseId}`, method: "GET" }),
-      providesTags: (result, error, courseId) => [{ type: "Course_Reviews", id: courseId }],
+      providesTags: (result, error, courseId) => [
+        { type: "Course_Reviews", id: courseId },
+      ],
     }),
     addOrUpdateReview: builder.mutation({
       query: ({ courseId, rating, comment }) => ({
@@ -30,12 +32,16 @@ export const reviewApi = createApi({
         method: "POST",
         body: { rating, comment },
       }),
-      invalidatesTags: (result, error, { courseId }) => [{ type: "Course_Reviews", id: courseId }],
+      invalidatesTags: (result, error, { courseId }) => [
+        { type: "Course_Reviews", id: courseId },
+      ],
       onQueryStarted: refreshCourseRatings,
     }),
     deleteReview: builder.mutation({
       query: (courseId) => ({ url: `/${courseId}`, method: "DELETE" }),
-      invalidatesTags: (result, error, courseId) => [{ type: "Course_Reviews", id: courseId }],
+      invalidatesTags: (result, error, courseId) => [
+        { type: "Course_Reviews", id: courseId },
+      ],
       onQueryStarted: refreshCourseRatings,
     }),
   }),

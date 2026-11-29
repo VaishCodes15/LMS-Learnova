@@ -20,6 +20,7 @@ import SearchPage from "./pages/student/SearchPage";
 import VerifyEmail from "./pages/VerifyEmail";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
+import PaymentSuccess from "./pages/student/PaymentSuccess";
 import {
   AdminRoute,
   AuthenticatedUser,
@@ -53,7 +54,7 @@ const appRouter = createBrowserRouter([
         path: "verify-email/:token",
         element: <VerifyEmail />,
       },
-            {
+      {
         path: "forgot-password",
         element: (
           <AuthenticatedUser>
@@ -94,6 +95,14 @@ const appRouter = createBrowserRouter([
         element: (
           <ProtectedRoute>
             <CourseDetail />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: "payment-success",
+        element: (
+          <ProtectedRoute>
+            <PaymentSuccess />
           </ProtectedRoute>
         ),
       },

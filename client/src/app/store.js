@@ -1,4 +1,4 @@
-import {configureStore} from  "@reduxjs/toolkit"
+import { configureStore } from "@reduxjs/toolkit";
 import rootReducer from "./rootReducer";
 import { authApi } from "@/features/api/authApi";
 import { courseApi } from "@/features/api/courseApi";
@@ -7,11 +7,20 @@ import { courseProgressApi } from "@/features/api/courseProgressApi";
 import { reviewApi } from "@/features/api/reviewApi";
 
 export const appStore = configureStore({
-  reducer:rootReducer,
-  middleware:(defaultMiddleware) => defaultMiddleware().concat(authApi.middleware, courseApi.middleware,purchaseApi.middleware,courseProgressApi.middleware,reviewApi.middleware)
+  reducer: rootReducer,
+  middleware: (defaultMiddleware) =>
+    defaultMiddleware().concat(
+      authApi.middleware,
+      courseApi.middleware,
+      purchaseApi.middleware,
+      courseProgressApi.middleware,
+      reviewApi.middleware,
+    ),
 });
 
-const initializeApp =async ()=>{
-  await appStore.dispatch(authApi.endpoints.loadUser.initiate({},{forceRefetch:true}))
-}
+const initializeApp = async () => {
+  await appStore.dispatch(
+    authApi.endpoints.loadUser.initiate({}, { forceRefetch: true }),
+  );
+};
 initializeApp();

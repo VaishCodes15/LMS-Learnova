@@ -27,6 +27,13 @@ export const purchaseApi = createApi({
       refetchOnMountOrArgChange: true,
       refetchOnFocus: true,
     }),
+        verifyPaymentSession: builder.mutation({
+      query: (sessionId) => ({
+        url: `/verify-session/${sessionId}`,
+        method: "GET",
+      }),
+      invalidatesTags: ["Course_Detail", "Purchased_Courses"],
+    }),
     getPurchasedCourses: builder.query({
       query: () => ({
         url: `/`,
@@ -41,5 +48,6 @@ export const purchaseApi = createApi({
 export const {
   useCreateCheckoutSessionMutation,
   useGetCourseDetailWithStatusQuery,
+  useVerifyPaymentSessionMutation,
   useGetPurchasedCoursesQuery,
 } = purchaseApi;
