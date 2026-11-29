@@ -447,7 +447,15 @@ export const removeCourse = async (req, res) => {
       console.log("CoursePurchase cleanup skipped:", purchaseCleanupErr.message);
     }
 
-    // 6. Delete the course itself
+    //6.Delete all reviews of this course
+     try {
+      const { Review } = await import("../models/review.model.js");
+      await Review.deleteMany({ courseId });
+    } catch (reviewCleanupErr) {
+      console.log("Review cleanup skipped:", reviewCleanupErr.message);
+    }
+
+    // 7. Delete the course itself
     await Course.findByIdAndDelete(courseId);
 
     return res.status(200).json({

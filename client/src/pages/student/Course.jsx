@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import React from "react";
 import { Link } from "react-router-dom";
+import { StarDisplay } from "@/components/StarRating";
 
 const Course = ({course}) => {
   return (
@@ -31,6 +32,13 @@ const Course = ({course}) => {
         {course.courseLevel}
         </Badge>
         </div>
+               <div className="flex items-center gap-1.5 text-sm">
+        <span className="font-semibold text-amber-600">
+          {(course.averageRating || 0).toFixed(1)}
+        </span>
+        <StarDisplay rating={course.averageRating || 0} size={14} />
+        <span className="text-muted-foreground">({course.totalReviews || 0})</span>
+       </div>
        <div className="text-lg font-bold">
         <span>₹{course.coursePrice}</span>
        </div>

@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import React from "react";
 import { Link } from "react-router-dom";
+import { StarDisplay } from "@/components/StarRating";
 
 const SearchResult = ({ course }) => {
   return (
@@ -20,6 +21,13 @@ const SearchResult = ({ course }) => {
           <p className="text-sm text-gray-700">
             instructor : <span className="font-bold">{course.creator?.name}</span>
           </p>
+                    <div className="flex items-center gap-1.5 text-sm">
+            <span className="font-semibold text-amber-600">
+              {(course.averageRating || 0).toFixed(1)}
+            </span>
+            <StarDisplay rating={course.averageRating || 0} size={14} />
+            <span className="text-gray-500">({course.totalReviews || 0})</span>
+          </div>
           <Badge className="text-white bg-black w-fit mt-2 md:mt-0">{course.courseLevel}</Badge>
         </div>
       </Link>
