@@ -1,15 +1,13 @@
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { createApi } from "@reduxjs/toolkit/query/react";
 import { API_URL } from "@/config";
+import { baseQueryWithAuth } from "./baseQuery";
 
 const COURSE_PURCHASE_API = `${API_URL}/purchase`;
 
 export const purchaseApi = createApi({
   reducerPath: "purchaseApi",
   tagTypes: ["Course_Detail", "Purchased_Courses"],
-  baseQuery: fetchBaseQuery({
-    baseUrl: COURSE_PURCHASE_API,
-    credentials: "include",
-  }),
+  baseQuery: baseQueryWithAuth(COURSE_PURCHASE_API),
   endpoints: (builder) => ({
     createCheckoutSession: builder.mutation({
       query: (courseId) => ({

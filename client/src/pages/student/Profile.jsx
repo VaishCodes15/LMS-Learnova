@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Loader2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import Course from "./Course";
+import ChangePasswordDialog from "@/components/ChangePasswordDialog";
 import {
   useLoadUserQuery,
   useUpdateUserMutation,
@@ -120,6 +121,7 @@ const Profile = () => {
               </span>
             </h1>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
           <Dialog
             open={open}
             onOpenChange={(isOpen) => {
@@ -184,6 +186,9 @@ const Profile = () => {
               </DialogFooter>
             </DialogContent>
           </Dialog>
+          {/* change password while logged in */}
+          <ChangePasswordDialog />
+          </div>
         </div>
       </div>
       <div>

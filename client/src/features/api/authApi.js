@@ -1,16 +1,13 @@
-import { fetchBaseQuery } from "@reduxjs/toolkit/query";
 import { createApi } from "@reduxjs/toolkit/query/react";
 import { userLoggedIn, userLoggedOut } from "../authSlice";
 import { API_URL } from "@/config";
+import { baseQueryWithAuth } from "./baseQuery";
 
 const USER_API = `${API_URL}/user/`;
 
 export const authApi = createApi({
   reducerPath: "authApi",
-  baseQuery: fetchBaseQuery({
-    baseUrl: USER_API,
-    credentials: "include",
-  }),
+  baseQuery: baseQueryWithAuth(USER_API),
   endpoints: (builder) => ({
     registerUser: builder.mutation({
       query: (inputData) => ({
@@ -77,6 +74,13 @@ export const authApi = createApi({
     resetPassword: builder.mutation({
       query: ({ token, password }) => ({ url: `reset-password/${token}`, method: "POST", body: { password } }),
     }),
+    changePassword: builder.mutation({
+      query: ({ currentPassword, newPassword }) => ({
+        url: "change-password",
+        method: "PUT",
+        body: { currentPassword, newPassword },
+      }),
+    }),
     updateUser: builder.mutation({
       query: (formData) => ({
         url: "profile/update",
@@ -98,4 +102,5 @@ export const {
   useForgotPasswordMutation,
   useResetPasswordMutation,
   useUpdateUserMutation,
+  useChangePasswordMutation,
 } = authApi;

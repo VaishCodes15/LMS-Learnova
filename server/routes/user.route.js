@@ -1,5 +1,6 @@
 import express from "express";
 import {
+  changePassword,
   forgotPassword,
   getUserProfile,
   login,
@@ -23,6 +24,7 @@ router.route("/forgot-password").post(forgotPassword);
 router.route("/reset-password/:token").post(resetPassword);
 router.route("/logout").get(logout);
 router.route("/profile").get(isAuthenticated, getUserProfile);
+router.route("/change-password").put(isAuthenticated, changePassword);
 router
   .route("/profile/update")
   .put(isAuthenticated, upload.single("profilePhoto"), updateProfile);

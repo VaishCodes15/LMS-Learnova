@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useCreateCourseMutation } from "@/features/api/courseApi";
+import CategorySelect from "@/components/CategorySelect";
 import { Loader2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -59,58 +60,7 @@ const AddCourse = () => {
 
           <div className="space-y-2">
             <Label>Category</Label>
-            <Select onValueChange={getSelectedCategory}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Select a category" />
-              </SelectTrigger>
-              <SelectContent position="popper" className="w-full bg-white">
-                <SelectGroup>
-                  <SelectLabel className="font-semibold">Category</SelectLabel>
-                  <SelectItem className="hover:bg-gray-100" value="Next JS">
-                    Next JS
-                  </SelectItem>
-                  <SelectItem
-                    value="Data Science"
-                    className="hover:bg-gray-100"
-                  >
-                    Data Science
-                  </SelectItem>
-                  <SelectItem
-                    value="Frontend Development"
-                    className="hover:bg-gray-100"
-                  >
-                    Frontend Development
-                  </SelectItem>
-                  <SelectItem
-                    value="Fullstack Development"
-                    className="hover:bg-gray-100"
-                  >
-                    Fullstack Development
-                  </SelectItem>
-                  <SelectItem
-                    value="MERN Stack Development"
-                    className="hover:bg-gray-100"
-                  >
-                    MERN Stack Development
-                  </SelectItem>
-                  <SelectItem value="Javascript" className="hover:bg-gray-100">
-                    Javascript
-                  </SelectItem>
-                  <SelectItem value="Python" className="hover:bg-gray-100">
-                    Python
-                  </SelectItem>
-                  <SelectItem value="Docker" className="hover:bg-gray-100">
-                    Docker
-                  </SelectItem>
-                  <SelectItem value="MongoDB" className="hover:bg-gray-100">
-                    MongoDB
-                  </SelectItem>
-                  <SelectItem value="HTML" className="hover:bg-gray-100">
-                    HTML
-                  </SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
+            <CategorySelect value={category} onChange={getSelectedCategory} />
           </div>
 
           <div className="flex items-center gap-2">

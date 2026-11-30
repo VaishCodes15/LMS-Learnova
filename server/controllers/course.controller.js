@@ -504,3 +504,89 @@ export const removeCourse = async (req, res) => {
     });
   }
 };
+
+//change lecture order (owner only). body: { lectureIds: [id1, id2, ...] }
+export const reorderLectures = async (req, res) => {
+  try {
+    const { courseId } = req.params;
+    const { lectureIds } = req.body;
+
+    const { error, course } = await getOwnedCourse(courseId, req.id);
+    if (error) return sendOwnershipError(res, error);
+
+    // new order must contain exactly the same lectures as the course
+    const current = course.lectures.map(String);
+    const next = Array.isArray(lectureIds) ? lectureIds.map(String) : [];
+    const sameLectures =
+      next.length === current.length &&
+      new Set(next).size === next.length &&
+      next.every((id) => current.includes(id));
+    if (!sameLectures) {
+      return res.status(400).json({ message: "Invalid lecture order. Please refresh and try again." });
+    }
+
+    course.lectures = next;
+    await course.save();
+    return res.status(200).json({ success: true, message: "Lecture order updated." });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ message: "Failed to reorder lectures" });
+  }
+};
+
+//students enrolled in a course + their progress (owner only)
+export const getCourseStudents = async (req, res) => {
+  try {
+    const { courseId } = req.params;
+    const { error, course } = await getOwnedCourse(courseId, req.id);
+    if (error) return sendOwnershipError(res, error);
+
+    const studentIds = course.enrolledStudents.map(String);
+    const [students, purchases, progresses] = await Promise.all([
+      // email is not shared with instructors (student privacy)
+      User.find({ _id: { $in: studentIds } }).select("name photoUrl"),
+      CoursePurchase.find({ courseId, status: "completed" }).select("userId amount createdAt"),
+      CourseProgress.find({ courseId: String(courseId), userId: { $in: studentIds } }),
+    ]);
+
+    const lectureIds = course.lectures.map(String);
+    const totalLectures = lectureIds.length;
+
+    const list = students.map((student) => {
+      const id = String(student._id);
+      const purchase = purchases.find((p) => String(p.userId) === id);
+      const progress = progresses.find((p) => String(p.userId) === id);
+      const completedLectures = (progress?.lectureProgress || []).filter(
+        (p) => p.viewed && lectureIds.includes(String(p.lectureId))
+      ).length;
+      return {
+        _id: student._id,
+        name: student.name,
+        photoUrl: student.photoUrl,
+        enrollmentType: purchase ? "paid" : "free",
+        amountPaid: purchase?.amount || 0,
+        enrolledAt: purchase?.createdAt || progress?.createdAt || null,
+        completedLectures,
+        totalLectures,
+        percent: totalLectures ? Math.round((completedLectures / totalLectures) * 100) : 0,
+        lastActivity: progress?.updatedAt || null,
+      };
+    });
+    list.sort((a, b) => b.percent - a.percent);
+
+    const completedCount = list.filter((s) => totalLectures > 0 && s.percent === 100).length;
+    const averageProgress = list.length
+      ? Math.round(list.reduce((sum, s) => sum + s.percent, 0) / list.length)
+      : 0;
+
+    return res.status(200).json({
+      success: true,
+      course: { _id: course._id, courseTitle: course.courseTitle, totalLectures },
+      summary: { totalStudents: list.length, completedCount, averageProgress },
+      students: list,
+    });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ message: "Failed to load students" });
+  }
+};

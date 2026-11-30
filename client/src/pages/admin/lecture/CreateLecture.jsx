@@ -4,6 +4,7 @@ import { Label } from "@/components/ui/label";
 import {
   useCreateLectureMutation,
   useGetCourseLectureQuery,
+  useReorderLecturesMutation,
 } from "@/features/api/courseApi";
 import { Loader2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
@@ -27,21 +28,49 @@ const CreateLecture = () => {
     refetch
   } = useGetCourseLectureQuery(courseId);
 
+  const [reorderLectures, { isLoading: isReordering }] = useReorderLecturesMutation();
+  // local copy so the list moves instantly while the new order is saved
+  const [lectures, setLectures] = useState([]);
+  useEffect(() => {
+    setLectures(lectureData?.lectures || []);
+  }, [lectureData]);
+
   const createLectureHandler = async () => {
-    await createLecture({ lectureTitle, courseId });
+    if (!lectureTitle.trim()) {
+      toast.error("Please enter a lecture title.");
+      return;
+    }
+    await createLecture({ lectureTitle: lectureTitle.trim(), courseId });
+  };
+
+  const moveLecture = async (index, direction) => {
+    const target = index + direction;
+    if (target < 0 || target >= lectures.length) return;
+    const previous = lectures;
+    const reordered = [...lectures];
+    [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
+    setLectures(reordered);
+    try {
+      await reorderLectures({
+        courseId,
+        lectureIds: reordered.map((lec) => lec._id),
+      }).unwrap();
+    } catch (err) {
+      setLectures(previous); // undo on failure
+      toast.error(err?.data?.message || "Failed to change lecture order.");
+    }
   };
 
   useEffect(() => {
     if (isSuccess) {
       refetch();
-      toast.success(data.message);
+      setLectureTitle("");
+      toast.success(data?.message || "Lecture created.");
     }
     if (error) {
-      toast.error(error.data.message);
+      toast.error(error?.data?.message || "Failed to create lecture.");
     }
   }, [isSuccess, error]);
-
-  console.log(lectureData);
 
   return (
     <div className="flex-1 mx-10">
@@ -76,7 +105,7 @@ const CreateLecture = () => {
             >
               {isLoading ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Pleast wait
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Please wait
                 </>
               ) : (
                 "Create lecture"
@@ -88,12 +117,27 @@ const CreateLecture = () => {
               <p>Loading lectures...</p>
             ) : lectureError ? (
               <p>Failed to load lectures.</p>
-            ) : lectureData.lectures.length === 0 ? (
+            ) : lectures.length === 0 ? (
               <p>No lectures available.</p>
             ) : (
-              lectureData.lectures.map((lecture, index) => (
-                <Lecture key={lecture._id} lecture={lecture} courseId={courseId} index={index} />
-              ))
+              <>
+                <p className="mb-1 text-sm text-muted-foreground">
+                  Use the arrows to change the order students see the lectures in.
+                </p>
+                {lectures.map((lecture, index) => (
+                  <Lecture
+                    key={lecture._id}
+                    lecture={lecture}
+                    courseId={courseId}
+                    index={index}
+                    isFirst={index === 0}
+                    isLast={index === lectures.length - 1}
+                    disabled={isReordering}
+                    onMoveUp={() => moveLecture(index, -1)}
+                    onMoveDown={() => moveLecture(index, 1)}
+                  />
+                ))}
+              </>
             )}
           </div>
         </div>

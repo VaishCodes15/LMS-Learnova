@@ -321,6 +321,7 @@
 // export default CourseTab;
 
 import RichTextEditor from "@/components/RichTextEditor";
+import CategorySelect from "@/components/CategorySelect";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -545,63 +546,7 @@ const CourseTab = () => {
           <div className="py-5 flex items-center gap-5">
             <div className="space-y-2">
               <Label>Category</Label>
-              <Select value={input.category} onValueChange={selectCategory}>
-                <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder="Select a category" />
-                </SelectTrigger>
-                <SelectContent position="popper" className="w-full bg-white">
-                  <SelectGroup>
-                    <SelectLabel className="font-semibold">
-                      Category
-                    </SelectLabel>
-                    <SelectItem className="hover:bg-gray-100" value="Next JS">
-                      Next JS
-                    </SelectItem>
-                    <SelectItem
-                      value="Data Science"
-                      className="hover:bg-gray-100"
-                    >
-                      Data Science
-                    </SelectItem>
-                    <SelectItem
-                      value="Frontend Development"
-                      className="hover:bg-gray-100"
-                    >
-                      Frontend Development
-                    </SelectItem>
-                    <SelectItem
-                      value="Fullstack Development"
-                      className="hover:bg-gray-100"
-                    >
-                      Fullstack Development
-                    </SelectItem>
-                    <SelectItem
-                      value="MERN Stack Development"
-                      className="hover:bg-gray-100"
-                    >
-                      MERN Stack Development
-                    </SelectItem>
-                    <SelectItem
-                      value="Javascript"
-                      className="hover:bg-gray-100"
-                    >
-                      Javascript
-                    </SelectItem>
-                    <SelectItem value="Python" className="hover:bg-gray-100">
-                      Python
-                    </SelectItem>
-                    <SelectItem value="Docker" className="hover:bg-gray-100">
-                      Docker
-                    </SelectItem>
-                    <SelectItem value="MongoDB" className="hover:bg-gray-100">
-                      MongoDB
-                    </SelectItem>
-                    <SelectItem value="HTML" className="hover:bg-gray-100">
-                      HTML
-                    </SelectItem>
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+              <CategorySelect value={input.category} onChange={selectCategory} />
             </div>
             <div className="space-y-2">
               <Label>Course Level</Label>

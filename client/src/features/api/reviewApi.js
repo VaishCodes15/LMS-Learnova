@@ -1,7 +1,8 @@
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { createApi } from "@reduxjs/toolkit/query/react";
 import { courseApi } from "./courseApi";
 import { purchaseApi } from "./purchaseApi";
 import { API_URL } from "@/config";
+import { baseQueryWithAuth } from "./baseQuery";
 
 const REVIEW_API = `${API_URL}/review`;
 
@@ -19,7 +20,7 @@ const refreshCourseRatings = async (_, { dispatch, queryFulfilled }) => {
 export const reviewApi = createApi({
   reducerPath: "reviewApi",
   tagTypes: ["Course_Reviews"],
-  baseQuery: fetchBaseQuery({ baseUrl: REVIEW_API, credentials: "include" }),
+  baseQuery: baseQueryWithAuth(REVIEW_API),
   endpoints: (builder) => ({
     getCourseReviews: builder.query({
       query: (courseId) => ({ url: `/${courseId}`, method: "GET" }),

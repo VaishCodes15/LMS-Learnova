@@ -5,6 +5,7 @@ import {
   useCompleteCourseMutation,
   useGetCourseProgressQuery,
   useInCompleteCourseMutation,
+  useSaveLastWatchedMutation,
   useUpdateLectureProgressMutation,
 } from "@/features/api/courseProgressApi";
 import { CheckCircle, CheckCircle2, CirclePlay } from "lucide-react";
@@ -19,6 +20,10 @@ const CourseProgress = () => {
     useGetCourseProgressQuery(courseId);
 
   const [updateLectureProgress] = useUpdateLectureProgressMutation();
+  const [saveLastWatched] = useSaveLastWatchedMutation();
+  const videoRef = useRef(null);
+  const lastSavedAtRef = useRef(0); // time (ms) of last position save
+  const resumedRef = useRef(false); // jump to saved position only once
   const [
     completeCourse,
     { data: markCompleteData, isSuccess: completedSuccess },
@@ -54,11 +59,18 @@ const CourseProgress = () => {
   if (isLoading) return <p>Loading...</p>;
   if (isError) return <p>Failed to load course details</p>;
 
-  const { courseDetails, progress, completed } = data.data;
+  const { courseDetails, progress, completed, lastLectureId, lastPosition } =
+    data.data;
   const { courseTitle } = courseDetails;
   const lectures = courseDetails?.lectures || [];
 
-  const activeLecture = currentLecture || lectures[0];
+  // resume: last watched lecture -> first unfinished lecture -> first lecture
+  const lastWatchedLecture = lectures.find((lec) => lec._id === lastLectureId);
+  const firstUnfinished = lectures.find(
+    (lec) => !progress.some((p) => p.lectureId === lec._id && p.viewed)
+  );
+  const activeLecture =
+    currentLecture || lastWatchedLecture || firstUnfinished || lectures[0];
 
   const isLectureCompleted = (lectureId) => {
     return progress.some((prog) => prog.lectureId === lectureId && prog.viewed);
@@ -97,6 +109,52 @@ const CourseProgress = () => {
   // Click karne par sirf lecture switch hoga (green nahi hoga)
   const handleSelectLecture = (lecture) => {
     setCurrentLecture(lecture);
+    resumedRef.current = true; // student chose a lecture, start it from the beginning
+    saveLastWatched({ courseId, lectureId: lecture._id, position: 0 });
+  };
+
+  // save video position (on pause, and every 15 seconds while playing)
+  const savePosition = (force = false) => {
+    const video = videoRef.current;
+    // video.ended: "pause" also fires at the end -> handled by handleVideoEnded
+    if (!video || video.ended || !activeLecture?._id) return;
+    const now = Date.now();
+    if (!force && now - lastSavedAtRef.current < 15000) return;
+    lastSavedAtRef.current = now;
+    saveLastWatched({
+      courseId,
+      lectureId: activeLecture._id,
+      position: Math.floor(video.currentTime || 0),
+    });
+  };
+
+  // when the saved lecture loads, jump to where the student stopped
+  const handleLoadedMetadata = (e) => {
+    if (resumedRef.current) return;
+    resumedRef.current = true;
+    const video = e.currentTarget;
+    if (
+      activeLecture?._id === lastLectureId &&
+      lastPosition > 5 &&
+      lastPosition < (video.duration || 0) - 5
+    ) {
+      video.currentTime = lastPosition;
+      const mins = Math.floor(lastPosition / 60);
+      const secs = String(lastPosition % 60).padStart(2, "0");
+      toast.info(`Resumed from ${mins}:${secs}`);
+    }
+  };
+
+  // video finished -> mark complete and play the next lecture
+  const handleVideoEnded = async () => {
+    const finishedIndex = lectures.findIndex((lec) => lec._id === activeLecture?._id);
+    await handleLectureCompleted(activeLecture?._id);
+    const nextLecture = lectures[finishedIndex + 1];
+    if (nextLecture) {
+      setCurrentLecture(nextLecture);
+      resumedRef.current = true;
+      saveLastWatched({ courseId, lectureId: nextLecture._id, position: 0 });
+    }
   };
 
   const handleCompleteCourse = async () => {
@@ -145,10 +203,14 @@ const CourseProgress = () => {
             {activeLecture?.videoUrl ? (
               <video
                 key={activeLecture._id}
+                ref={videoRef}
                 src={activeLecture.videoUrl}
                 controls
                 className="w-full h-auto md:rounded-lg"
-                onEnded={() => handleLectureCompleted(activeLecture._id)}
+                onLoadedMetadata={handleLoadedMetadata}
+                onTimeUpdate={() => savePosition(false)}
+                onPause={() => savePosition(true)}
+                onEnded={handleVideoEnded}
               />
             ) : (
               <div className="w-full aspect-video flex items-center justify-center rounded-lg bg-slate-100 text-slate-600">

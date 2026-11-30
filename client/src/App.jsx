@@ -29,6 +29,7 @@ import {
 import PurchaseCourseProtectedRoute from "./components/PurchaseCourseProtectedRoute";
 import About from "./pages/About";
 import NotFound from "./pages/NotFound";
+import CourseStudents from "./pages/admin/course/CourseStudents";
 import Contact from "./pages/Contact";
 
 const appRouter = createBrowserRouter([
@@ -148,6 +149,10 @@ const appRouter = createBrowserRouter([
           {
             path: "course/:courseId",
             element: <EditCourse />,
+          },
+          {
+            path: "course/:courseId/students",
+            element: <CourseStudents />,
           },
           {
             path: "course/:courseId/lecture",

@@ -50,3 +50,17 @@ export const sendResetPasswordEmail = async (user, token) => {
     </div>`;
   return sendEmail({ to: user.email, subject: "Learnova - Reset your password", html });
 };
+// Security notice after a logged-in user changes their password
+export const sendPasswordChangedEmail = async (user) => {
+  const forgotUrl = `${process.env.CLIENT_URL}/forgot-password`;
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;border:1px solid #e5e7eb;border-radius:8px">
+      <h2 style="color:#111827">Your password was changed</h2>
+      <p>Hi <b>${user.name}</b>,</p>
+      <p>The password for your Learnova account was changed just now.</p>
+      <p>If you made this change, no action is needed.</p>
+      <p style="font-size:13px;color:#b91c1c">If you did NOT change your password, reset it immediately:<br/>
+        <a href="${forgotUrl}">${forgotUrl}</a></p>
+    </div>`;
+  return sendEmail({ to: user.email, subject: "Learnova - Your password was changed", html });
+};

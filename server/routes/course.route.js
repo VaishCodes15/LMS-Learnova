@@ -8,11 +8,13 @@ import {
   editLecture,
   getCourseById,
   getCourseLecture,
+  getCourseStudents,
   getCreatorCourses,
   getLectureById,
   getPublishedCourse,
   removeCourse,
   removeLecture,
+  reorderLectures,
   searchCourse,
   togglePublishCourse,
 } from "../controllers/course.controller.js";
@@ -39,5 +41,7 @@ router.route("/:courseId").patch(...instructorOnly, togglePublishCourse);
 router.route("/:courseId/lecture").post(...instructorOnly, createLecture);
 router.route("/:courseId/lecture").get(...instructorOnly, getCourseLecture);
 router.route("/:courseId/lecture/:lectureId").post(...instructorOnly, editLecture);
+router.route("/:courseId/lecture-order").put(...instructorOnly, reorderLectures);
+router.route("/:courseId/students").get(...instructorOnly, getCourseStudents);
 
 export default router;

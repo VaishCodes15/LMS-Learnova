@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { Course } from "../models/course.model.js";
+import { User } from "../models/user.model.js";
 import { CourseProgress } from "../models/courseProgress.model.js";
 import { userHasCourseAccess } from "../utils/courseAccess.js";
 
@@ -65,11 +66,20 @@ export const getCourseProgress = async (req, res) => {
     const courseProgress = await CourseProgress.findOne({ courseId, userId });
     const { progress, completed } = buildProgress(course, courseProgress);
 
+    // resume: last opened lecture (only if it still exists in the course)
+    const lastLectureId = course.lectures.some(
+      (lec) => String(lec._id) === String(courseProgress?.lastLectureId)
+    )
+      ? courseProgress.lastLectureId
+      : null;
+
     return res.status(200).json({
       data: {
         courseDetails: course,
         progress,
         completed,
+        lastLectureId,
+        lastPosition: lastLectureId ? courseProgress?.lastPosition || 0 : 0,
       },
     });
   } catch (error) {
@@ -101,6 +111,8 @@ export const updateLectureProgress = async (req, res) => {
     }
 
     courseProgress.completed = buildProgress(course, courseProgress).completed;
+    courseProgress.lastLectureId = String(lectureId);
+    courseProgress.lastPosition = 0; // finished this video
     await courseProgress.save();
 
     return res.status(200).json({
@@ -155,5 +167,68 @@ export const markAsInCompleted = async (req, res) => {
   } catch (error) {
     console.log(error);
     return res.status(500).json({ success: false, message: "Failed to update course status" });
+  }
+};
+
+// Save which lecture the student is watching and where (for "resume where you left off")
+export const saveLastWatched = async (req, res) => {
+  try {
+    const { courseId, lectureId } = req.params;
+    const userId = req.id;
+    const position = Math.max(0, Math.floor(Number(req.body?.position) || 0));
+
+    const { error, course } = await loadCourseForUser(courseId, userId);
+    if (error) return sendError(res, error);
+    if (!course.lectures.some((lec) => String(lec._id) === String(lectureId))) {
+      return res.status(404).json({ success: false, message: "Lecture not found in this course." });
+    }
+
+    const courseProgress = await getOrCreateProgress(courseId, userId);
+    courseProgress.lastLectureId = String(lectureId);
+    courseProgress.lastPosition = position;
+    courseProgress.completed = buildProgress(course, courseProgress).completed;
+    await courseProgress.save();
+
+    return res.status(200).json({ success: true });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ success: false, message: "Failed to save position" });
+  }
+};
+
+// Progress of every enrolled course (for progress bars on My Learning)
+export const getMyLearningProgress = async (req, res) => {
+  try {
+    const userId = req.id;
+    const user = await User.findById(userId).select("enrolledCourses");
+    const courseIds = (user?.enrolledCourses || []).map(String);
+
+    const [courses, progresses] = await Promise.all([
+      Course.find({ _id: { $in: courseIds } }).select("lectures"),
+      CourseProgress.find({ userId, courseId: { $in: courseIds } }),
+    ]);
+
+    const progressByCourse = {};
+    for (const course of courses) {
+      const record = progresses.find((p) => String(p.courseId) === String(course._id));
+      const lectureIds = course.lectures.map(String);
+      const viewed = (record?.lectureProgress || []).filter(
+        (p) => p.viewed && lectureIds.includes(String(p.lectureId))
+      ).length;
+      const total = lectureIds.length;
+      progressByCourse[course._id] = {
+        completedLectures: viewed,
+        totalLectures: total,
+        percent: total ? Math.round((viewed / total) * 100) : 0,
+        completed: total > 0 && viewed === total,
+        started: Boolean(record),
+        lastActivity: record?.updatedAt || null,
+      };
+    }
+
+    return res.status(200).json({ success: true, progress: progressByCourse });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ success: false, message: "Failed to load progress" });
   }
 };

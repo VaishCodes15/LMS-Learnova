@@ -1,5 +1,6 @@
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { createApi } from "@reduxjs/toolkit/query/react";
 import { API_URL } from "@/config";
+import { baseQueryWithAuth } from "./baseQuery";
 
 const COURSE_API = `${API_URL}/course`;
 
@@ -9,11 +10,9 @@ export const courseApi = createApi({
     "Refetch_Creator_Course",
     "Refetch_Lecture",
     "Refetch_Published_Course",
+    "Course_Students",
   ],
-  baseQuery: fetchBaseQuery({
-    baseUrl: COURSE_API,
-    credentials: "include",
-  }),
+  baseQuery: baseQueryWithAuth(COURSE_API),
   endpoints: (builder) => ({
     createCourse: builder.mutation({
       query: ({ courseTitle, category }) => ({
@@ -129,6 +128,21 @@ export const courseApi = createApi({
       invalidatesTags: ["Refetch_Creator_Course","Refetch_Published_Course"],
     }),
     //remove course
+    // instructor: change lecture order
+    reorderLectures: builder.mutation({
+      query: ({ courseId, lectureIds }) => ({
+        url: `/${courseId}/lecture-order`,
+        method: "PUT",
+        body: { lectureIds },
+      }),
+      invalidatesTags: ["Refetch_Lecture", "Refetch_Creator_Course"],
+    }),
+    // instructor: students enrolled in a course + progress
+    getCourseStudents: builder.query({
+      query: (courseId) => ({ url: `/${courseId}/students`, method: "GET" }),
+      providesTags: ["Course_Students"],
+      keepUnusedDataFor: 0,
+    }),
     removeCourse: builder.mutation({
       query: (courseId) => ({
         url: `/${courseId}`,
@@ -153,4 +167,6 @@ export const {
   useRemoveLectureMutation,
   useGetLectureByIdQuery,
   usePublishCourseMutation,
+  useReorderLecturesMutation,
+  useGetCourseStudentsQuery,
 } = courseApi;

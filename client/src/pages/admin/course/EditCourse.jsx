@@ -10,11 +10,18 @@ const EditCourse = () => {
         <h1 className="font-bold text-xl">
           Add detailed information regarding course
         </h1>
-        <Link to="lecture">
-          <Button variant="link" className="text-blue-700 hover:cursor-pointer hover:text-blue-800">
-            Go to lectures page
-          </Button>
-        </Link>
+        <div className="flex items-center gap-1">
+          <Link to="students">
+            <Button variant="link" className="text-blue-700 hover:cursor-pointer hover:text-blue-800">
+              View students
+            </Button>
+          </Link>
+          <Link to="lecture">
+            <Button variant="link" className="text-blue-700 hover:cursor-pointer hover:text-blue-800">
+              Go to lectures page
+            </Button>
+          </Link>
+        </div>
       </div>
       <CourseTab/>
     </div>

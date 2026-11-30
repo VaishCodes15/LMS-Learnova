@@ -56,6 +56,7 @@ app.use(
     "/api/v1/user/forgot-password",
     "/api/v1/user/resend-verification",
     "/api/v1/user/reset-password",
+    "/api/v1/user/change-password",
   ],
   authLimiter
 );

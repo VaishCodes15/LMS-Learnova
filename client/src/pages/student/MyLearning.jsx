@@ -1,9 +1,15 @@
 import React from "react";
 import Course from "./Course";
 import { useLoadUserQuery } from "@/features/api/authApi";
+import { useGetMyLearningProgressQuery } from "@/features/api/courseProgressApi";
 
 const MyLearning = () => {
   const { data, isLoading } = useLoadUserQuery();
+  // progress bars (refetch every time the page opens)
+  const { data: progressData } = useGetMyLearningProgressQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
+  const progressByCourse = progressData?.progress || {};
   const myLearning = (data?.user?.enrolledCourses || []).filter(
     (course) => course && course.isPublished !== false
   );
@@ -21,7 +27,19 @@ const MyLearning = () => {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {myLearning.map((course) => (
-              <Course key={course._id} course={course} />
+              <Course
+                key={course._id}
+                course={course}
+                progress={
+                  progressByCourse[course._id] || {
+                    percent: 0,
+                    completedLectures: 0,
+                    totalLectures: course.lectures?.length || 0,
+                    completed: false,
+                    started: false,
+                  }
+                }
+              />
             ))}
           </div>
         )}

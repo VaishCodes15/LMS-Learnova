@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { generateToken, toSafeUser } from "../utils/generateToken.js";
 import { deleteMediaFromCloudinary, uploadMedia } from "../utils/cloudinary.js";
 import crypto from "crypto";
-import { sendVerificationEmail,sendResetPasswordEmail } from "../utils/sendEmail.js";
+import { sendVerificationEmail, sendResetPasswordEmail, sendPasswordChangedEmail } from "../utils/sendEmail.js";
 
 const createVerificationToken = () => {
   const rawToken = crypto.randomBytes(32).toString("hex");
@@ -403,5 +403,53 @@ export const updateProfile = async (req, res) => {
       success: false,
       message: "Failed to update profile",
     });
+  }
+};
+
+
+//change password (logged-in user, from Profile page)
+export const changePassword = async (req, res) => {
+  try {
+    const currentPassword = String(req.body.currentPassword || "");
+    const newPassword = String(req.body.newPassword || "");
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ success: false, message: "All fields are required." });
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "New password must be at least 6 characters.",
+      });
+    }
+    if (currentPassword === newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "New password must be different from the current password.",
+      });
+    }
+
+    const user = await User.findById(req.id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
+    const isMatch = await bcrypt.compare(currentPassword, user.password);
+    if (!isMatch) {
+      return res.status(400).json({ success: false, message: "Current password is incorrect." });
+    }
+
+    user.password = await bcrypt.hash(newPassword, 10);
+    // any old "forgot password" link should stop working
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpiry = undefined;
+    await user.save();
+
+    // security notice (do not fail the request if the email cannot be sent)
+    sendPasswordChangedEmail(user).catch((err) => console.log(err));
+
+    return res.status(200).json({ success: true, message: "Password changed successfully." });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ success: false, message: "Failed to change password" });
   }
 };
