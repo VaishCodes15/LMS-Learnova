@@ -19,23 +19,30 @@ const SearchResult = ({ course }) => {
           <h1 className="font-bold text-lg md:text-xl">{course.courseTitle}</h1>
           <p className="text-sm text-gray-600">{course.subTitle}</p>
           <p className="text-sm text-gray-700">
-            instructor : <span className="font-bold">{course.creator?.name}</span>
+            instructor :{" "}
+            <span className="font-bold">{course.creator?.name}</span>
           </p>
-                    <div className="flex items-center gap-1.5 text-sm">
+          <div className="flex items-center gap-1.5 text-sm">
             <span className="font-semibold text-amber-600">
               {(course.averageRating || 0).toFixed(1)}
             </span>
             <StarDisplay rating={course.averageRating || 0} size={14} />
             <span className="text-gray-500">({course.totalReviews || 0})</span>
           </div>
-          <Badge className="text-white bg-black w-fit mt-2 md:mt-0">{course.courseLevel}</Badge>
+          <Badge className="text-white bg-black w-fit mt-2 md:mt-0">
+            {course.courseLevel}
+          </Badge>
         </div>
       </Link>
       <div className="mt-4 md:mt-0 md:text-right w-full md:w-auto">
-               {course.isFree ? (
-          <h1 className="font-bold text-lg md:text-xl text-green-600">Free course</h1>
+        {course.isFree ? (
+          <h1 className="font-bold text-lg md:text-xl text-green-600">
+            Free course
+          </h1>
         ) : (
-          <h1 className="font-bold text-lg md:text-xl">₹{course.coursePrice}</h1>
+          <h1 className="font-bold text-lg md:text-xl">
+            ₹{course.coursePrice}
+          </h1>
         )}
       </div>
     </div>

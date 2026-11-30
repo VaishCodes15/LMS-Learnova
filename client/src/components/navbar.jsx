@@ -23,10 +23,24 @@ import {
 } from "./ui/sheet";
 import { Separator } from "@radix-ui/react-dropdown-menu";
 import { Menu } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useLogoutUserMutation } from "@/features/api/authApi";
 import { toast } from "sonner";
 import { useSelector } from "react-redux";
+
+// main navigation links (shown in desktop center + mobile menu)
+const navLinks = [
+  { to: "/", label: "Home" },
+  { to: "/about", label: "About Us" },
+  { to: "/contact", label: "Contact Us" },
+];
+
+const desktopLinkClass = ({ isActive }) =>
+  `px-3.5 py-1.5 text-md font-medium transition-colors duration-200 border-b-2 ${
+    isActive
+      ? "text-blue-700 border-blue-700"
+      : "border-transparent hover:text-blue-800"
+  }`;
 
 const Navbar = () => {
   const { user } = useSelector((store) => store.auth);
@@ -57,15 +71,14 @@ const Navbar = () => {
           </Link>
         </div>
 
-        {/* Center: Home Link (Desktop Only) */}
-        <div className="flex items-center">
-          <Link
-            to="/"
-            className="px-3.5 py-1.5 text-md font-medium hover:text-blue-800 transition-all duration-200 hover:animate-pulse"
-          >
-            Home
-          </Link>
-        </div>
+        {/* Center: main links (Desktop Only) */}
+        <nav className="flex items-center gap-2">
+          {navLinks.map(({ to, label }) => (
+            <NavLink key={to} to={to} end className={desktopLinkClass}>
+              {label}
+            </NavLink>
+          ))}
+        </nav>
 
         <div className="flex items-center gap-5">
           {user ? (
@@ -73,7 +86,10 @@ const Navbar = () => {
               <DropdownMenuTrigger asChild>
                 <Avatar className="cursor-pointer">
                   <AvatarImage
-                    src={user?.photoUrl || "https://static.vecteezy.com/system/resources/thumbnails/022/014/184/small/user-icon-member-login-isolated-vector.jpg"}
+                    src={
+                      user?.photoUrl ||
+                      "https://static.vecteezy.com/system/resources/thumbnails/022/014/184/small/user-icon-member-login-isolated-vector.jpg"
+                    }
                   />
                   <AvatarFallback>CN</AvatarFallback>
                 </Avatar>
@@ -142,7 +158,7 @@ const Navbar = () => {
         </div>
 
         <div>
-          <MobileNavbar user={user} logoutHandler={logoutHandler}/>
+          <MobileNavbar user={user} logoutHandler={logoutHandler} />
         </div>
       </div>
     </div>
@@ -190,6 +206,23 @@ const MobileNavbar = ({ user, logoutHandler }) => {
           </SheetHeader>
 
           <Separator className="my-4" />
+          {/* main links for everyone */}
+          <nav className="mb-4 flex flex-col space-y-3">
+            {navLinks.map(({ to, label }) => (
+              <SheetClose asChild key={to}>
+                <NavLink
+                  to={to}
+                  end
+                  className={({ isActive }) =>
+                    `cursor-pointer font-medium ${isActive ? "text-blue-700" : ""}`
+                  }
+                >
+                  {label}
+                </NavLink>
+              </SheetClose>
+            ))}
+          </nav>
+          
           {user ? (
             <nav className="flex flex-col space-y-4">
               <Link to="/my-learning" className="cursor-pointer">

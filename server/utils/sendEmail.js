@@ -5,10 +5,10 @@ const transporter = nodemailer.createTransport({
   auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
 });
 
-export const sendEmail = async ({ to, subject, html }) => {
+export const sendEmail = async ({ to, subject, html, replyTo }) => {
   return transporter.sendMail({
     from: `"Learnova" <${process.env.EMAIL_USER}>`,
-    to, subject, html,
+    to, subject, html, replyTo,
   });
 };
 

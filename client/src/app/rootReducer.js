@@ -5,6 +5,7 @@ import { courseApi } from "@/features/api/courseApi";
 import { purchaseApi } from "@/features/api/purchaseApi";
 import { courseProgressApi } from "@/features/api/courseProgressApi";
 import { reviewApi } from "@/features/api/reviewApi";
+import { contactApi } from "@/features/api/contactApi";
 
 const rootReducer = combineReducers({
   [authApi.reducerPath]: authApi.reducer,
@@ -12,6 +13,7 @@ const rootReducer = combineReducers({
   [purchaseApi.reducerPath]: purchaseApi.reducer,
   [courseProgressApi.reducerPath]: courseProgressApi.reducer,
   [reviewApi.reducerPath]: reviewApi.reducer,
+    [contactApi.reducerPath]: contactApi.reducer,
   auth: authReducer,
 });
 export default rootReducer;

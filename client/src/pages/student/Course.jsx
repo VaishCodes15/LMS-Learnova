@@ -47,7 +47,7 @@ const Course = ({ course }) => {
             </span>
           </div>
           <div className="text-lg font-bold">
-                        {course.isFree ? (
+            {course.isFree ? (
               <span className="text-green-600">Free course</span>
             ) : (
               <span>₹{course.coursePrice}</span>

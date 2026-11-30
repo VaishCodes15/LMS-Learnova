@@ -27,6 +27,8 @@ import {
   ProtectedRoute,
 } from "./components/ProtectedRoutes";
 import PurchaseCourseProtectedRoute from "./components/PurchaseCourseProtectedRoute";
+import About from "./pages/About";
+import Contact from "./pages/Contact";
 
 const appRouter = createBrowserRouter([
   {
@@ -41,6 +43,14 @@ const appRouter = createBrowserRouter([
             <Courses />
           </>
         ),
+      },
+      {
+        path: "about",
+        element: <About />,
+      },
+        {
+        path: "contact",
+        element: <Contact />,
       },
       {
         path: "login",
