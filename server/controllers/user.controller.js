@@ -1,6 +1,6 @@
 import { User } from "../models/user.model.js";
 import bcrypt from "bcryptjs";
-import { generateToken } from "../utils/generateToken.js";
+import { generateToken, toSafeUser } from "../utils/generateToken.js";
 import { deleteMediaFromCloudinary, uploadMedia } from "../utils/cloudinary.js";
 import crypto from "crypto";
 import { sendVerificationEmail,sendResetPasswordEmail } from "../utils/sendEmail.js";
@@ -14,17 +14,47 @@ const createVerificationToken = () => {
   return { rawToken, hashedToken };
 };
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const escapeRegex = (text = "") => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// emails are saved in lowercase; old accounts may have capitals, so match ignoring case
+const findUserByEmail = (email = "") =>
+  User.findOne({
+    email: { $regex: `^${escapeRegex(String(email).trim())}$`, $options: "i" },
+  });
+
 //for signup
 export const register = async (req, res) => {
   try {
-    const { name, email, password, role } = req.body;
+    const name = String(req.body.name || "").trim();
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const password = String(req.body.password || "");
+    const { role } = req.body;
     if (!name || !email || !password) {
       return res.status(400).json({
         success: false,
         message: "All fields are required.",
       });
     }
-    const user = await User.findOne({ email });
+    if (name.length > 50 || /[<>]/.test(name)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid name (max 50 characters).",
+      });
+    }
+    if (!EMAIL_REGEX.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid email address.",
+      });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be at least 6 characters.",
+      });
+    }
+    const user = await findUserByEmail(email);
     if (user) {
       return res.status(400).json({
         success: false,
@@ -96,7 +126,7 @@ export const login = async (req, res) => {
         message: "All fields are required.",
       });
     }
-    const user = await User.findOne({ email });
+    const user = await findUserByEmail(email);
     if (!user) {
       return res.status(400).json({
         success: false,
@@ -173,7 +203,7 @@ export const resendVerificationEmail = async (req, res) => {
       return res
         .status(400)
         .json({ success: false, message: "Email is required." });
-    const user = await User.findOne({ email });
+    const user = await findUserByEmail(email);
     if (!user)
       return res
         .status(404)
@@ -214,7 +244,7 @@ export const forgotPassword = async (req, res) => {
     }
     const genericMessage = "If an account exists with this email, a password reset link has been sent.";
 
-    const user = await User.findOne({ email });
+    const user = await findUserByEmail(email);
     if (!user) {
       return res.status(200).json({ success: true, message: genericMessage });
     }
@@ -296,7 +326,7 @@ export const getUserProfile = async (req, res) => {
   try {
     const userId = req.id;
     const user = await User.findById(userId)
-      .select("-password")
+      .select("-password -verificationToken -verificationTokenExpiry -resetPasswordToken -resetPasswordExpiry")
       .populate({
         path: "enrolledCourses",
         populate: {
@@ -327,8 +357,14 @@ export const getUserProfile = async (req, res) => {
 export const updateProfile = async (req, res) => {
   try {
     const userId = req.id;
-    const { name } = req.body;
+    const name = String(req.body.name || "").trim();
     const profilePhoto = req.file;
+    if (!name || name.length > 50 || /[<>]/.test(name)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid name (max 50 characters).",
+      });
+    }
 
     const user = await User.findById(userId);
     if (!user) {
@@ -344,7 +380,7 @@ export const updateProfile = async (req, res) => {
     if (profilePhoto) {
       if (user.photoUrl) {
         const publicId = user.photoUrl.split("/").pop().split(".")[0];
-        deleteMediaFromCloudinary(publicId);
+        await deleteMediaFromCloudinary(publicId);
       }
 
       //upload new photo
@@ -355,10 +391,10 @@ export const updateProfile = async (req, res) => {
     const updatedData = { name, photoUrl };
     const updatedUser = await User.findByIdAndUpdate(userId, updatedData, {
       new: true,
-    }).select("-password");
+    });
     return res.status(200).json({
       success: true,
-      user: updatedUser,
+      user: toSafeUser(updatedUser),
       message: "Profile updated successfully.",
     });
   } catch (error) {

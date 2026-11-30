@@ -28,6 +28,7 @@ import {
 } from "./components/ProtectedRoutes";
 import PurchaseCourseProtectedRoute from "./components/PurchaseCourseProtectedRoute";
 import About from "./pages/About";
+import NotFound from "./pages/NotFound";
 import Contact from "./pages/Contact";
 
 const appRouter = createBrowserRouter([
@@ -94,19 +95,11 @@ const appRouter = createBrowserRouter([
       },
       {
         path: "course/search",
-        element: (
-          <ProtectedRoute>
-            <SearchPage />
-          </ProtectedRoute>
-        ),
+        element: <SearchPage />,
       },
       {
         path: "course-detail/:courseId",
-        element: (
-          <ProtectedRoute>
-            <CourseDetail />
-          </ProtectedRoute>
-        ),
+        element: <CourseDetail />,
       },
       {
         path: "payment-success",
@@ -165,6 +158,10 @@ const appRouter = createBrowserRouter([
             element: <EditLecture />,
           },
         ],
+      },
+      {
+        path: "*",
+        element: <NotFound />,
       },
     ],
   },

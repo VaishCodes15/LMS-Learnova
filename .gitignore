@@ -35,3 +35,7 @@ client/.env
 Mongodb_uname_password.txt
 lms-bgremove-mainlogo.png
 server/uploads/
+# example env files are safe to commit (no secrets)
+!.env.example
+!server/.env.example
+!client/.env.example

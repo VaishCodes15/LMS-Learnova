@@ -5,6 +5,8 @@ import { syncAllCoursesFreeStatus } from "./utils/courseAccess.js";
 import userRoute from "./routes/user.route.js";
 import cookieParser from "cookie-parser";
 import cors from "cors";
+import rateLimit from "express-rate-limit";
+import multer from "multer";
 import courseRoute from "./routes/course.route.js";
 import mediaRoute from "./routes/media.route.js";
 import purchaseRoute from "./routes/purchaseCourse.route.js";
@@ -35,9 +37,28 @@ app.post(
 app.use(express.json());
 app.use(cookieParser());
 app.use(cors({
-  origin:"http://localhost:5173",
+  origin: process.env.CLIENT_URL || "http://localhost:5173",
   credentials:true
 }));
+
+// limit login / signup / email endpoints: max 20 requests per 15 minutes per IP
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { success: false, message: "Too many attempts. Please try again after 15 minutes." },
+});
+app.use(
+  [
+    "/api/v1/user/login",
+    "/api/v1/user/register",
+    "/api/v1/user/forgot-password",
+    "/api/v1/user/resend-verification",
+    "/api/v1/user/reset-password",
+  ],
+  authLimiter
+);
 
 
 //APIs
@@ -49,6 +70,27 @@ app.use("/api/v1/progress",courseProgressRoute);
 app.use("/api/v1/review",reviewRoute);
 app.use("/api/v1/contact",contactRoute);
 
+
+// unknown API route
+app.use("/api", (req, res) => {
+  res.status(404).json({ success: false, message: "API route not found." });
+});
+
+// error handler (file too large, wrong file type, bad JSON, ...)
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  if (err instanceof multer.MulterError) {
+    const message =
+      err.code === "LIMIT_FILE_SIZE" ? "File is too large." : err.message;
+    return res.status(400).json({ success: false, message });
+  }
+  const status = err.status || err.statusCode || 500;
+  if (status >= 500) console.log(err);
+  return res.status(status).json({
+    success: false,
+    message: status >= 500 ? "Something went wrong. Please try again." : err.message,
+  });
+});
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT,()=>{

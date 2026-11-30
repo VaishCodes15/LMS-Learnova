@@ -1,6 +1,7 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { API_URL } from "@/config";
 
-const CONTACT_API = "http://localhost:8080/api/v1/contact";
+const CONTACT_API = `${API_URL}/contact`;
 
 export const contactApi = createApi({
   reducerPath: "contactApi",

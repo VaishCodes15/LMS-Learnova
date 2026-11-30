@@ -41,14 +41,29 @@ const CourseDetail = () => {
     useEnrollFreeCourseMutation();
 
   if (isLoading) return <h1>Loading...</h1>;
-  if (isError) return <h1>Failed to load course details</h1>;
+  if (isError)
+    return (
+      <div className="py-24 text-center">
+        <h1 className="text-xl font-semibold">Course not found</h1>
+        <p className="mt-2 text-muted-foreground">
+          This course does not exist or is no longer available.
+        </p>
+      </div>
+    );
 
-  const { course, purchased, isFree, enrolled, hasAccess } = data;
+  const { course, purchased, isFree, enrolled, hasAccess, isCreator, isLoggedIn } =
+    data;
 
   const handleContinueCourse = async () => {
     if (!hasAccess) return;
+    // free course but visitor is not logged in -> log in first, then come back
+    if (!isLoggedIn) {
+      toast.info("Please log in to start this course.");
+      navigate("/login", { state: { from: `/course-detail/${courseId}` } });
+      return;
+    }
     // first time opening a free course -> enroll so it shows in My Learning
-    if (isFree && !purchased && !enrolled) {
+    if (isFree && !purchased && !enrolled && !isCreator) {
       try {
         await enrollFreeCourse(courseId).unwrap();
         dispatch(
@@ -104,7 +119,7 @@ const CourseDetail = () => {
             <BadgeInfo size={16} />
             <p>Last updated on : {course?.createdAt.split("T")[0]}</p>
           </div>
-          <p>Students enrolled : {course?.enrolledStudents.length}</p>
+          <p>Students enrolled : {course?.enrolledCount ?? 0}</p>
         </div>
       </div>
 
@@ -193,7 +208,11 @@ const CourseDetail = () => {
                   disabled={isEnrolling}
                   className="text-white bg-black w-full cursor-pointer"
                 >
-                  {isEnrolling ? "Please wait..." : "Continue course"}
+                  {isEnrolling
+                    ? "Please wait..."
+                    : isCreator
+                      ? "Preview your course"
+                      : "Continue course"}
                 </Button>
               ) : (
                 <BuyCourseButton courseId={courseId} />

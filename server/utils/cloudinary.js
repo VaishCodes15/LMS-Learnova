@@ -1,43 +1,40 @@
-import {v2 as cloudinary} from "cloudinary";
+import { v2 as cloudinary } from "cloudinary";
 import dotenv from "dotenv";
-import e from "express";
+import fs from "fs/promises";
 dotenv.config({});
 
 cloudinary.config({
-  api_key:process.env.API_KEY,
-  api_secret:process.env.API_SECRET,
-  cloud_name:process.env.CLOUD_NAME,
+  api_key: process.env.API_KEY,
+  api_secret: process.env.API_SECRET,
+  cloud_name: process.env.CLOUD_NAME,
 });
 
-//upload media (pic/video)
-export const uploadMedia = async (file) =>{
-  try{
-    const uploadResponse = await cloudinary.uploader.upload(file,{
-      resource_type:"auto"
+//upload media (pic/video). Throws on failure so the caller can show an error.
+export const uploadMedia = async (filePath) => {
+  try {
+    return await cloudinary.uploader.upload(filePath, {
+      resource_type: "auto",
     });
-    return uploadResponse;
-  }
-  catch(error)
-  {
-    console.log(error);
+  } finally {
+    // always delete the temporary file multer saved in /uploads
+    await fs.unlink(filePath).catch(() => {});
   }
 };
 
 //delete media (pic)
-export const deleteMediaFromCloudinary = async(publicId)=>{
-  try{
+export const deleteMediaFromCloudinary = async (publicId) => {
+  try {
     await cloudinary.uploader.destroy(publicId);
-  }catch(error){
+  } catch (error) {
     console.log(error);
   }
 };
 
 //delete media video
-export const deleteVideoFromCloudinary = async(publicId)=>{
-  try{
-    await cloudinary.uploader.destroy(publicId,{resource_type:"video"})
-  }catch(error)
-  {
+export const deleteVideoFromCloudinary = async (publicId) => {
+  try {
+    await cloudinary.uploader.destroy(publicId, { resource_type: "video" });
+  } catch (error) {
     console.log(error);
   }
-}
+};

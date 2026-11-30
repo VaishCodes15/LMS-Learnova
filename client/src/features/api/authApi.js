@@ -1,8 +1,9 @@
 import { fetchBaseQuery } from "@reduxjs/toolkit/query";
 import { createApi } from "@reduxjs/toolkit/query/react";
 import { userLoggedIn, userLoggedOut } from "../authSlice";
+import { API_URL } from "@/config";
 
-const USER_API = "http://localhost:8080/api/v1/user/";
+const USER_API = `${API_URL}/user/`;
 
 export const authApi = createApi({
   reducerPath: "authApi",

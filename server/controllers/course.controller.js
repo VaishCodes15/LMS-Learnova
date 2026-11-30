@@ -1,17 +1,34 @@
-import { response } from "express";
+import mongoose from "mongoose";
 import { Course } from "../models/course.model.js";
 import { Lecture } from "../models/lecture.model.js";
-import { refreshCourseFreeStatus } from "../utils/courseAccess.js";
+import { User } from "../models/user.model.js";
+import { CoursePurchase } from "../models/coursePurchase.model.js";
+import { CourseProgress } from "../models/courseProgress.model.js";
+import { Review } from "../models/review.model.js";
+import { getOwnedCourse, refreshCourseFreeStatus } from "../utils/courseAccess.js";
 import {
   deleteMediaFromCloudinary,
   deleteVideoFromCloudinary,
   uploadMedia,
 } from "../utils/cloudinary.js";
-import { populate } from "dotenv";
 
+const COURSE_LEVELS = ["Beginner", "Medium", "Advance"];
+
+// escape user text before using it inside a RegExp (e.g. "c++" would crash otherwise)
+const escapeRegex = (text = "") => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// cloudinary public id from a url like .../upload/v123/abc.jpg -> abc
+const publicIdFromUrl = (url = "") => url.split("/").pop().split(".")[0];
+
+// sends the error returned by getOwnedCourse
+const sendOwnershipError = (res, error) =>
+  res.status(error.status).json({ success: false, message: error.message });
+
+//create course (instructor only - checked in route)
 export const createCourse = async (req, res) => {
   try {
-    const { courseTitle, category } = req.body;
+    const courseTitle = String(req.body.courseTitle || "").trim();
+    const category = String(req.body.category || "").trim();
     if (!courseTitle || !category) {
       return res.status(400).json({
         message: "Course title and category is required.",
@@ -22,6 +39,8 @@ export const createCourse = async (req, res) => {
       category,
       creator: req.id,
     });
+    // new course has no price -> free until instructor sets a price
+    await refreshCourseFreeStatus(course._id);
 
     return res.status(201).json({
       course,
@@ -35,77 +54,76 @@ export const createCourse = async (req, res) => {
   }
 };
 
-//get courses logic
+//courses created by the logged-in instructor
 export const getCreatorCourses = async (req, res) => {
   try {
-    const userId = req.id;
-    const courses = await Course.find({ creator: userId });
-    if (!courses) {
-      return res.status(400).json({
-        courses: [],
-        message: "Course not found",
-      });
-    }
+    const courses = await Course.find({ creator: req.id }).sort({ createdAt: -1 });
     return res.status(200).json({
       courses,
     });
   } catch (error) {
     console.log(error);
     return res.status(500).json({
-      message: "Failed to create course",
+      message: "Failed to get courses",
     });
   }
 };
 
-//edit course
+//edit course (owner only)
 export const editCourse = async (req, res) => {
   try {
-    const courseId = req.params.courseId;
-    const {
-      courseTitle,
-      subTitle,
-      description,
-      category,
-      courseLevel,
-      coursePrice,
-    } = req.body;
-    const thumbnail = req.file;
+    const { courseId } = req.params;
+    const { error, course } = await getOwnedCourse(courseId, req.id);
+    if (error) return sendOwnershipError(res, error);
 
-    let course = await Course.findById(courseId);
-    if (!course) {
-      return res.status(404).json({
-        message: "Course not found!",
-      });
+    const { courseTitle, subTitle, description, category, courseLevel, coursePrice } =
+      req.body;
+
+    // ---------- validation ----------
+    if (courseTitle !== undefined && !String(courseTitle).trim()) {
+      return res.status(400).json({ message: "Course title cannot be empty." });
     }
-    let courseThumbnail;
-    if (thumbnail) {
-      if (course.courseThumbnail) {
-        //delete old thumbnail
-        const publicId = course.courseThumbnail.split("/").pop().split(".")[0];
-        await deleteMediaFromCloudinary(publicId);
+    if (category !== undefined && !String(category).trim()) {
+      return res.status(400).json({ message: "Category cannot be empty." });
+    }
+    if (courseLevel && !COURSE_LEVELS.includes(courseLevel)) {
+      return res.status(400).json({ message: "Please select a valid course level." });
+    }
+    // empty price = free course; otherwise must be a whole number >= 0
+    let price = null;
+    if (coursePrice !== undefined && String(coursePrice).trim() !== "") {
+      price = Number(coursePrice);
+      if (!Number.isFinite(price) || price < 0) {
+        return res.status(400).json({ message: "Price must be a positive number." });
       }
-      //upload a thumbnail on cloudinary
-      courseThumbnail = await uploadMedia(thumbnail.path);
+      price = Math.round(price);
     }
-    const updateData = {
-      courseTitle,
-      subTitle,
-      description,
-      category,
-      courseLevel,
-      coursePrice,
-      courseThumbnail: courseThumbnail?.secure_url,
-    };
 
-    // course = await Course.findByIdAndUpdate(courseId, updateData, {
-    //   new: true,
-    // });
-    await Course.findByIdAndUpdate(courseId, updateData);
+    // only update fields that were sent
+    const updateData = {};
+    if (subTitle !== undefined) updateData.subTitle = subTitle;
+    if (description !== undefined) updateData.description = description;
+    if (coursePrice !== undefined) updateData.coursePrice = price;
+    if (courseTitle !== undefined) updateData.courseTitle = String(courseTitle).trim();
+    if (category !== undefined) updateData.category = String(category).trim();
+    if (courseLevel) updateData.courseLevel = courseLevel;
+
+    // new thumbnail -> upload new, then delete old one
+    if (req.file) {
+      const uploaded = await uploadMedia(req.file.path);
+      if (course.courseThumbnail) {
+        await deleteMediaFromCloudinary(publicIdFromUrl(course.courseThumbnail));
+      }
+      updateData.courseThumbnail = uploaded.secure_url;
+    }
+
+    await Course.findByIdAndUpdate(courseId, updateData, { runValidators: true });
     // price may have changed -> recalculate free / paid
     await refreshCourseFreeStatus(courseId);
-    course = await Course.findById(courseId);
+    const updatedCourse = await Course.findById(courseId);
+
     return res.status(200).json({
-      course,
+      course: updatedCourse,
       message: "Course updated successfully.",
     });
   } catch (error) {
@@ -116,15 +134,11 @@ export const editCourse = async (req, res) => {
   }
 };
 
+//get one course for the edit page (owner only)
 export const getCourseById = async (req, res) => {
   try {
-    const { courseId } = req.params;
-    const course = await Course.findById(courseId);
-    if (!course) {
-      return res.status(404).json({
-        message: "Course not found!",
-      });
-    }
+    const { error, course } = await getOwnedCourse(req.params.courseId, req.id);
+    if (error) return sendOwnershipError(res, error);
     return res.status(200).json({
       course,
     });
@@ -136,27 +150,26 @@ export const getCourseById = async (req, res) => {
   }
 };
 
-//lecture create logic
+//lecture create logic (owner only)
 export const createLecture = async (req, res) => {
   try {
-    const { lectureTitle } = req.body;
     const { courseId } = req.params;
-
-    if (!lectureTitle || !courseId) {
+    const lectureTitle = String(req.body.lectureTitle || "").trim();
+    if (!lectureTitle) {
       return res.status(400).json({
         message: "Lecture title is required",
       });
     }
 
-    //create lecture
-    const lecture = await Lecture.create({ lectureTitle });
-    const course = await Course.findById(courseId);
-    if (course) {
-      course.lectures.push(lecture._id);
-      await course.save();
-      // new lecture is locked by default -> recalculate free / paid
-      await refreshCourseFreeStatus(courseId);
-    }
+    const { error, course } = await getOwnedCourse(courseId, req.id);
+    if (error) return sendOwnershipError(res, error);
+
+    const lecture = await Lecture.create({ lectureTitle, isPreviewFree: false });
+    course.lectures.push(lecture._id);
+    await course.save();
+    // new lecture is locked by default -> recalculate free / paid
+    await refreshCourseFreeStatus(courseId);
+
     return res.status(201).json({
       lecture,
       message: "Lecture created successfully.",
@@ -169,6 +182,7 @@ export const createLecture = async (req, res) => {
   }
 };
 
+//search published courses (public)
 export const searchCourse = async (req, res) => {
   try {
     const { query = "", categories = [], sortByPrice = "" } = req.query;
@@ -181,24 +195,18 @@ export const searchCourse = async (req, res) => {
         ? ""
         : rawQuery;
 
-    //create search query
     const searchCriteria = {
       isPublished: true,
     };
-    // $or: [
-    //   { courseTitle: { $regex: query, $options: "i" } },
-    //   { subTitle: { $regex: query, $options: "i" } },
-    //   { category: { $regex: query, $options: "i" } },
-    // ],
     if (cleanQuery !== "") {
+      const safeQuery = escapeRegex(cleanQuery);
       searchCriteria.$or = [
-        { courseTitle: { $regex: cleanQuery, $options: "i" } },
-        { subTitle: { $regex: cleanQuery, $options: "i" } },
-        { category: { $regex: cleanQuery, $options: "i" } },
+        { courseTitle: { $regex: safeQuery, $options: "i" } },
+        { subTitle: { $regex: safeQuery, $options: "i" } },
+        { category: { $regex: safeQuery, $options: "i" } },
       ];
     }
 
-    // Convert comma-separated string into array & match case-insensitively
     const categoryList = Array.isArray(categories)
       ? categories
       : typeof categories === "string" && categories.trim() !== ""
@@ -208,24 +216,19 @@ export const searchCourse = async (req, res) => {
             .filter(Boolean)
         : [];
 
-    // if categories selected
-    // if (categories.length > 0) {
-    //   searchCriteria.category = { $in: categories };
-    // }
     if (categoryList.length > 0) {
       searchCriteria.category = {
-        $in: categoryList.map(
-          (cat) =>
-            new RegExp(`^${cat.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i"),
-        ),
+        $in: categoryList.map((cat) => new RegExp(`^${escapeRegex(cat)}$`, "i")),
       };
     }
-    //define sorting order
+
     const sortOptions = {};
     if (sortByPrice === "low") {
       sortOptions.coursePrice = 1; //sort by price in ascending order
     } else if (sortByPrice === "high") {
       sortOptions.coursePrice = -1; //descending order
+    } else {
+      sortOptions.createdAt = -1; //newest first
     }
     const courses = await Course.find(searchCriteria)
       .populate({ path: "creator", select: "name photoUrl" })
@@ -244,39 +247,29 @@ export const searchCourse = async (req, res) => {
   }
 };
 
-//get published course(show to students)
+//get published course (show to students on Home)
 export const getPublishedCourse = async (_, res) => {
   try {
-    const courses = await Course.find({ isPublished: true }).populate({
-      path: "creator",
-      select: "name photoUrl",
-    });
-    if (!courses) {
-      res.status(404).json({
-        message: "Course not found!",
-      });
-    }
-    res.status(200).json({
+    const courses = await Course.find({ isPublished: true })
+      .populate({ path: "creator", select: "name photoUrl" })
+      .sort({ createdAt: -1 });
+    return res.status(200).json({
       courses,
     });
   } catch (error) {
     console.log(error);
     return res.status(500).json({
-      message: "Failed to get published lecture",
+      message: "Failed to get published courses",
     });
   }
 };
 
-//get lecture logic
+//get all lectures of a course (owner only - instructor lecture page)
 export const getCourseLecture = async (req, res) => {
   try {
-    const { courseId } = req.params;
-    const course = await Course.findById(courseId).populate("lectures");
-    if (!course) {
-      return res.status(404).json({
-        message: "Lectures not found",
-      });
-    }
+    const { error, course } = await getOwnedCourse(req.params.courseId, req.id);
+    if (error) return sendOwnershipError(res, error);
+    await course.populate("lectures");
     return res.status(200).json({
       lectures: course.lectures,
     });
@@ -288,32 +281,45 @@ export const getCourseLecture = async (req, res) => {
   }
 };
 
-//edit lecture
+//edit lecture (owner only)
 export const editLecture = async (req, res) => {
   try {
     const { lectureTitle, videoInfo, isPreviewFree } = req.body;
     const { courseId, lectureId } = req.params;
+
+    const { error, course } = await getOwnedCourse(courseId, req.id);
+    if (error) return sendOwnershipError(res, error);
+
+    // lecture must belong to this course
+    if (!course.lectures.some((id) => String(id) === String(lectureId))) {
+      return res.status(404).json({ message: "Lecture not found in this course!" });
+    }
     const lecture = await Lecture.findById(lectureId);
     if (!lecture) {
       return res.status(404).json({
         message: "Lecture not found!",
       });
     }
-    //update lecture
-    if (lectureTitle) lecture.lectureTitle = lectureTitle;
-    if (videoInfo?.videoUrl) lecture.videoUrl = videoInfo.videoUrl;
-    if (videoInfo?.publicId) lecture.publicId = videoInfo.publicId;
-    lecture.isPreviewFree = isPreviewFree;
 
+    if (lectureTitle !== undefined) {
+      const title = String(lectureTitle).trim();
+      if (!title) {
+        return res.status(400).json({ message: "Lecture title cannot be empty." });
+      }
+      lecture.lectureTitle = title;
+    }
+    // new video uploaded -> delete old video from cloudinary
+    if (videoInfo?.videoUrl && videoInfo.videoUrl !== lecture.videoUrl) {
+      if (lecture.publicId && lecture.publicId !== videoInfo.publicId) {
+        await deleteVideoFromCloudinary(lecture.publicId);
+      }
+      lecture.videoUrl = videoInfo.videoUrl;
+      lecture.publicId = videoInfo.publicId;
+    }
+    lecture.isPreviewFree = Boolean(isPreviewFree);
     await lecture.save();
 
-    //ensure course still has lecture id , if it wasn't already there
-    const course = await Course.findById(courseId);
-    if (course && !course.lectures.includes(lecture._id)) {
-      course.lectures.push(lecture._id);
-      await course.save();
-    }
-        // free toggle may have changed -> recalculate free / paid
+    // free toggle may have changed -> recalculate free / paid
     await refreshCourseFreeStatus(courseId);
     return res.status(200).json({
       lecture,
@@ -327,50 +333,69 @@ export const editLecture = async (req, res) => {
   }
 };
 
-//remove lecture
+//remove lecture (owner only)
 export const removeLecture = async (req, res) => {
   try {
     const { lectureId } = req.params;
-    const lecture = await Lecture.findByIdAndDelete(lectureId);
-    if (!lecture) {
-      return res.status(404).json({
-        message: "Lecture not found!",
-      });
+    if (!mongoose.isValidObjectId(lectureId)) {
+      return res.status(400).json({ message: "Invalid lecture id." });
     }
-    //delete lectures from cloudinary also
-    if (lecture.publicId) {
+
+    const parentCourse = await Course.findOne({ lectures: lectureId }).select("_id");
+    if (!parentCourse) {
+      return res.status(404).json({ message: "Lecture not found!" });
+    }
+    const { error, course } = await getOwnedCourse(parentCourse._id, req.id);
+    if (error) return sendOwnershipError(res, error);
+
+    const lecture = await Lecture.findByIdAndDelete(lectureId);
+    if (lecture?.publicId) {
       await deleteVideoFromCloudinary(lecture.publicId);
     }
-    //remove lecture reference from same course
-    // await Course.updateOne(
-    //   { lectures: lectureId }, //find course that contain that lecture
-    //   { $pull: { lectures: lectureId } }, // remove lecture id from lecture's array
-    // );
-        //remove lecture reference from same course
-    const parentCourse = await Course.findOne({ lectures: lectureId }).select("_id");
-    await Course.updateOne(
-      { lectures: lectureId }, //find course that contain that lecture
-      { $pull: { lectures: lectureId } }, // remove lecture id from lecture's array
-    );
-    // lecture list changed -> recalculate free / paid
-    if (parentCourse) {
-      await refreshCourseFreeStatus(parentCourse._id);
+
+    course.lectures = course.lectures.filter((id) => String(id) !== String(lectureId));
+    // no lectures left -> course cannot stay published
+    let autoUnpublished = false;
+    if (course.lectures.length === 0 && course.isPublished) {
+      course.isPublished = false;
+      autoUnpublished = true;
     }
+    await course.save();
+
+    // remove this lecture from students' progress
+    await CourseProgress.updateMany(
+      { courseId: String(course._id) },
+      { $pull: { lectureProgress: { lectureId: String(lectureId) } } },
+    );
+    await refreshCourseFreeStatus(course._id);
+
     return res.status(200).json({
-      message: "Lecture removed!",
+      message: autoUnpublished
+        ? "Lecture removed! Course was unpublished because it has no lectures."
+        : "Lecture removed!",
     });
   } catch (error) {
     console.log(error);
     return res.status(500).json({
-      message: "Failed to remove lectures",
+      message: "Failed to remove lecture",
     });
   }
 };
 
-//get lecture by id
+//get lecture by id (owner only - instructor edit lecture page)
 export const getLectureById = async (req, res) => {
   try {
     const { lectureId } = req.params;
+    if (!mongoose.isValidObjectId(lectureId)) {
+      return res.status(400).json({ message: "Invalid lecture id." });
+    }
+    const parentCourse = await Course.findOne({ lectures: lectureId }).select("_id");
+    if (!parentCourse) {
+      return res.status(404).json({ message: "Lecture not found!" });
+    }
+    const { error } = await getOwnedCourse(parentCourse._id, req.id);
+    if (error) return sendOwnershipError(res, error);
+
     const lecture = await Lecture.findById(lectureId);
     if (!lecture) {
       return res.status(404).json({
@@ -383,23 +408,43 @@ export const getLectureById = async (req, res) => {
   } catch (error) {
     console.log(error);
     return res.status(500).json({
-      message: "Failed to get lecture's id",
+      message: "Failed to get lecture",
     });
   }
 };
 
-//publish-unpublish course logic
+//publish-unpublish course logic (owner only)
 export const togglePublishCourse = async (req, res) => {
   try {
     const { courseId } = req.params;
     const { publish } = req.query; //true/false value
-    const course = await Course.findById(courseId);
-    if (!course) {
-      return res.status(404).json({
-        message: "Course not found!",
-      });
+
+    const { error, course } = await getOwnedCourse(courseId, req.id);
+    if (error) return sendOwnershipError(res, error);
+
+    if (publish === "true") {
+      // ---------- publishing rules ----------
+      await course.populate({ path: "lectures", select: "videoUrl lectureTitle" });
+      if (course.lectures.length === 0) {
+        return res.status(400).json({
+          message: "Add at least one lecture before publishing.",
+        });
+      }
+      const withoutVideo = course.lectures.filter((lec) => !lec.videoUrl);
+      if (withoutVideo.length > 0) {
+        return res.status(400).json({
+          message: `Upload a video for every lecture before publishing (missing: ${withoutVideo
+            .map((lec) => lec.lectureTitle)
+            .join(", ")}).`,
+        });
+      }
+      if (!course.courseLevel) {
+        return res.status(400).json({
+          message: "Select a course level before publishing.",
+        });
+      }
     }
-    //publish status based on query parameter
+
     course.isPublished = publish === "true";
     await course.save();
     const statusMessage = course.isPublished ? "Published" : "Unpublished";
@@ -414,78 +459,37 @@ export const togglePublishCourse = async (req, res) => {
   }
 };
 
-// Remove course along with its lectures and Cloudinary media
+// Remove course along with its lectures, media and all related records (owner only)
 export const removeCourse = async (req, res) => {
   try {
     const { courseId } = req.params;
-    const course = await Course.findById(courseId);
+    const { error, course } = await getOwnedCourse(courseId, req.id);
+    if (error) return sendOwnershipError(res, error);
 
-    if (!course) {
-      return res.status(404).json({
-        success: false,
-        message: "Course not found!",
-      });
-    }
-
-    // 1. Delete course thumbnail from Cloudinary if present
+    // 1. thumbnail
     if (course.courseThumbnail) {
-      const thumbPublicId = course.courseThumbnail
-        .split("/")
-        .pop()
-        .split(".")[0];
-      if (thumbPublicId) {
-        await deleteMediaFromCloudinary(thumbPublicId);
-      }
+      await deleteMediaFromCloudinary(publicIdFromUrl(course.courseThumbnail));
     }
 
-    // 2. Find all lectures belonging to this course and delete their videos from Cloudinary
-    const lectures = await Lecture.find({
-      _id: { $in: course.lectures || [] },
-    });
+    // 2. lecture videos + lectures
+    const lectures = await Lecture.find({ _id: { $in: course.lectures || [] } });
     for (const lecture of lectures) {
       if (lecture.publicId) {
         await deleteVideoFromCloudinary(lecture.publicId);
       }
     }
-
-    // 3. Delete all lectures associated with this course from MongoDB
     await Lecture.deleteMany({ _id: { $in: course.lectures || [] } });
 
-    // 4. Clean up enrolledCourses reference from Users (if User model is available)
-    try {
-      const { User } = await import("../models/user.model.js");
-      await User.updateMany(
-        { enrolledCourses: courseId },
-        { $pull: { enrolledCourses: courseId } },
-      );
-    } catch (userCleanupErr) {
-      console.log(
-        "User enrolledCourses cleanup skipped:",
-        userCleanupErr.message,
-      );
-    }
+    // 3. related records
+    await User.updateMany(
+      { enrolledCourses: courseId },
+      { $pull: { enrolledCourses: courseId } },
+    );
+    await CoursePurchase.deleteMany({ courseId });
+    await Review.deleteMany({ courseId });
+    await CourseProgress.deleteMany({ courseId: String(courseId) });
 
-    // 5. Clean up CoursePurchase records for this course (if CoursePurchase model is available)
-    try {
-      const { CoursePurchase } =
-        await import("../models/coursePurchase.model.js");
-      await CoursePurchase.deleteMany({ courseId });
-    } catch (purchaseCleanupErr) {
-      console.log(
-        "CoursePurchase cleanup skipped:",
-        purchaseCleanupErr.message,
-      );
-    }
-
-    //6.Delete all reviews of this course
-    try {
-      const { Review } = await import("../models/review.model.js");
-      await Review.deleteMany({ courseId });
-    } catch (reviewCleanupErr) {
-      console.log("Review cleanup skipped:", reviewCleanupErr.message);
-    }
-
-    // 7. Delete the course itself
+    // 4. course itself
     await Course.findByIdAndDelete(courseId);
 
     return res.status(200).json({

@@ -26,7 +26,13 @@ import { Menu } from "lucide-react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useLogoutUserMutation } from "@/features/api/authApi";
 import { toast } from "sonner";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { authApi } from "@/features/api/authApi";
+import { courseApi } from "@/features/api/courseApi";
+import { purchaseApi } from "@/features/api/purchaseApi";
+import { courseProgressApi } from "@/features/api/courseProgressApi";
+import { reviewApi } from "@/features/api/reviewApi";
+import { contactApi } from "@/features/api/contactApi";
 
 // main navigation links (shown in desktop center + mobile menu)
 const navLinks = [
@@ -46,8 +52,13 @@ const Navbar = () => {
   const { user } = useSelector((store) => store.auth);
   const [logoutUser, { data, isSuccess }] = useLogoutUserMutation();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const logoutHandler = async () => {
     await logoutUser();
+    // clear all cached data so the next user never sees the previous user's courses
+    [authApi, courseApi, purchaseApi, courseProgressApi, reviewApi, contactApi].forEach(
+      (api) => dispatch(api.util.resetApiState())
+    );
   };
 
   useEffect(() => {

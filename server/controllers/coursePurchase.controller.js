@@ -1,10 +1,11 @@
 import Stripe from "stripe";
+import mongoose from "mongoose";
 import { Course } from "../models/course.model.js";
 import { CoursePurchase } from "../models/coursePurchase.model.js";
-import { Lecture } from "../models/lecture.model.js";
 import { User } from "../models/user.model.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:5173";
 
 export const createCheckoutSession = async (req, res) => {
   try {
@@ -12,7 +13,15 @@ export const createCheckoutSession = async (req, res) => {
     const { courseId } = req.body;
 
     const course = await Course.findById(courseId);
-    if (!course) return res.status(404).json({ message: "Course not found!" });
+    if (!course || !course.isPublished) {
+      return res.status(404).json({ success: false, message: "Course not found!" });
+    }
+    if (String(course.creator) === String(userId)) {
+      return res.status(400).json({
+        success: false,
+        message: "You cannot buy your own course.",
+      });
+    }
 
         // free courses never go to Stripe
     if (course.isFree) {
@@ -63,14 +72,14 @@ export const createCheckoutSession = async (req, res) => {
               name: course.courseTitle,
               images: course.courseThumbnail ? [course.courseThumbnail] : [],
             },
-            unit_amount: course.coursePrice * 100, // Amount in paise (lowest denomination)
+            unit_amount: Math.round(Number(course.coursePrice) * 100), // Amount in paise (lowest denomination)
           },
           quantity: 1,
         },
       ],
       mode: "payment",
-      success_url: `http://localhost:5173/payment-success?session_id={CHECKOUT_SESSION_ID}`, // once payment successful redirect to course progress page
-      cancel_url: `http://localhost:5173/course-detail/${courseId}`,
+      success_url: `${CLIENT_URL}/payment-success?session_id={CHECKOUT_SESSION_ID}`, // once payment successful redirect to course progress page
+      cancel_url: `${CLIENT_URL}/course-detail/${courseId}`,
       metadata: {
         courseId: courseId,
         userId: userId,
@@ -308,39 +317,56 @@ export const enrollFreeCourse = async (req, res) => {
 export const getCourseDetailWithPurchaseStatus = async (req, res) => {
   try {
     const { courseId } = req.params;
-    const userId = req.id;
+    const userId = req.id; // undefined when visitor is not logged in
+
+    if (!mongoose.isValidObjectId(courseId)) {
+      return res.status(404).json({ message: "Course not found!" });
+    }
 
     const course = await Course.findById(courseId)
-      .populate({ path: "creator" })
-      .populate({ path: "lectures" });
+      .populate({ path: "creator", select: "name photoUrl" }) // never send creator's email/password
+      .populate({ path: "lectures", select: "lectureTitle videoUrl isPreviewFree" });
 
     if (!course) {
       return res.status(404).json({ message: "Course not found!" });
     }
 
-    // Sirf COMPLETED payment ko hi purchased maana jayega
-    const completedPurchase = await CoursePurchase.findOne({
-      userId,
-      courseId,
-      status: "completed",
-    });
+    let purchased = false;
+    let enrolled = false;
+    const isCreator = Boolean(userId) && String(course.creator?._id) === String(userId);
+    if (userId) {
+      // only a COMPLETED payment counts as purchased
+      purchased = Boolean(
+        await CoursePurchase.exists({ userId, courseId, status: "completed" })
+      );
+      enrolled = course.enrolledStudents.some((id) => String(id) === String(userId));
+    }
 
-    // return res.status(200).json({
-    //   course,
-    //   purchased: Boolean(completedPurchase),
-    // });
-        const purchased = Boolean(completedPurchase);
-    const enrolled = course.enrolledStudents.some(
-      (id) => String(id) === String(userId)
+    // unpublished course: only its creator and already-enrolled students can open it
+    if (!course.isPublished && !isCreator && !enrolled && !purchased) {
+      return res.status(404).json({ message: "Course not found!" });
+    }
+
+    const isFree = Boolean(course.isFree);
+    // can open course-progress page: bought it, it's free, already enrolled, or creator
+    const hasAccess = purchased || isFree || enrolled || isCreator;
+
+    // hide video links of locked lectures so paid videos cannot be watched for free
+    const courseData = course.toObject();
+    courseData.lectures = (courseData.lectures || []).map((lecture) =>
+      hasAccess || lecture.isPreviewFree ? lecture : { ...lecture, videoUrl: undefined }
     );
+    courseData.enrolledCount = course.enrolledStudents.length;
+    delete courseData.enrolledStudents; // do not expose other students' ids
 
     return res.status(200).json({
-      course,
+      course: courseData,
       purchased,
-      isFree: Boolean(course.isFree),
+      isFree,
       enrolled,
-      // can open course-progress page: bought it, it's free, or already enrolled
-      hasAccess: purchased || Boolean(course.isFree) || enrolled,
+      isCreator,
+      isLoggedIn: Boolean(userId),
+      hasAccess,
     });
   } catch (error) {
     console.log(error);

@@ -443,6 +443,9 @@ const CourseTab = () => {
       if (response.data) {
         refetch();
         toast.success(response.data.message);
+      } else if (response.error) {
+        // e.g. "Upload a video for every lecture before publishing"
+        toast.error(response.error?.data?.message || "Failed to update course status.");
       }
     } catch (err) {
       toast.error("Failed to publish or unpublish course!");

@@ -7,6 +7,7 @@ import { appStore } from "./app/store";
 import { Toaster } from "./components/ui/sooner";
 import { useLoadUserQuery } from "./features/api/authApi";
 import LoadingSpinner from "./components/LoadingSpinner";
+import { ThemeProvider } from "next-themes";
 
 const Custom = ({ children }) => {
   const { isLoading } = useLoadUserQuery();
@@ -16,10 +17,13 @@ const Custom = ({ children }) => {
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <Provider store={appStore}>
-      <Custom>
-        <App />
-        <Toaster />
-      </Custom>  
+      {/* adds "dark" class on <html> when dark mode is chosen */}
+      <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
+        <Custom>
+          <App />
+          <Toaster />
+        </Custom>
+      </ThemeProvider>
     </Provider>
   </StrictMode>,
 );

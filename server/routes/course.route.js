@@ -1,23 +1,43 @@
 import express from "express";
 import isAuthenticated from "../middlewares/isAuthenticated.js";
-import { createCourse, createLecture, editCourse, editLecture, getCourseById, getCourseLecture, getCreatorCourses, getLectureById, getPublishedCourse, removeCourse, removeLecture, searchCourse, togglePublishCourse } from "../controllers/course.controller.js";
+import isInstructor from "../middlewares/isInstructor.js";
+import {
+  createCourse,
+  createLecture,
+  editCourse,
+  editLecture,
+  getCourseById,
+  getCourseLecture,
+  getCreatorCourses,
+  getLectureById,
+  getPublishedCourse,
+  removeCourse,
+  removeLecture,
+  searchCourse,
+  togglePublishCourse,
+} from "../controllers/course.controller.js";
 import upload from "../utils/multer.js";
 
 const router = express.Router();
 
-router.route("/").post(isAuthenticated,createCourse);
-router.route("/search").get(isAuthenticated,searchCourse);
-router.route("/published-courses").get(getPublishedCourse);
-router.route("/").get(isAuthenticated,getCreatorCourses);
-router.route("/:courseId").put(isAuthenticated,upload.single("courseThumbnail"),editCourse);
-router.route("/:courseId").get(isAuthenticated,getCourseById);
-router.route("/:courseId").delete(isAuthenticated, removeCourse);
-router.route("/:courseId/lecture").post(isAuthenticated,createLecture);
-router.route("/:courseId/lecture").get(isAuthenticated,getCourseLecture);
-router.route("/:courseId/lecture/:lectureId").post(isAuthenticated,editLecture);
-router.route("/lecture/:lectureId").delete(isAuthenticated,removeLecture);
-router.route("/lecture/:lectureId").get(isAuthenticated,getLectureById);
-router.route("/:courseId").patch(isAuthenticated,togglePublishCourse);
+// instructor-only (+ controllers check the instructor owns the course)
+const instructorOnly = [isAuthenticated, isInstructor];
 
+// ---------- public ----------
+router.route("/search").get(searchCourse);
+router.route("/published-courses").get(getPublishedCourse);
+
+// ---------- instructor ----------
+router.route("/").post(...instructorOnly, createCourse);
+router.route("/").get(...instructorOnly, getCreatorCourses);
+router.route("/lecture/:lectureId").delete(...instructorOnly, removeLecture);
+router.route("/lecture/:lectureId").get(...instructorOnly, getLectureById);
+router.route("/:courseId").put(...instructorOnly, upload.single("courseThumbnail"), editCourse);
+router.route("/:courseId").get(...instructorOnly, getCourseById);
+router.route("/:courseId").delete(...instructorOnly, removeCourse);
+router.route("/:courseId").patch(...instructorOnly, togglePublishCourse);
+router.route("/:courseId/lecture").post(...instructorOnly, createLecture);
+router.route("/:courseId/lecture").get(...instructorOnly, getCourseLecture);
+router.route("/:courseId/lecture/:lectureId").post(...instructorOnly, editLecture);
 
 export default router;

@@ -20,8 +20,9 @@ import { Loader2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
+import { API_URL } from "@/config";
 
-const MEDIA_API = "http://localhost:8080/api/v1/media";
+const MEDIA_API = `${API_URL}/media`;
 
 const LectureTab = () => {
   const [lectureTitle, setLectureTitle] = useState("");
@@ -67,14 +68,13 @@ const LectureTab = () => {
       setMediaProgress(true);
       try {
         const res = await axios.post(`${MEDIA_API}/upload-video`, formData, {
+          withCredentials: true, // send login cookie (upload is instructor-only)
           onUploadProgress: ({ loaded, total }) => {
             setUploadProgress(Math.round((loaded * 100) / total));
           },
         });
 
         if (res.data.success) {
-          console.log(res);
-
           setUploadVideoInfo({
             videoUrl: res.data.data.url,
             publicId: res.data.data.public_id,
@@ -85,7 +85,7 @@ const LectureTab = () => {
         }
       } catch (error) {
         console.log(error);
-        toast.error("Video upload failed");
+        toast.error(error?.response?.data?.message || "Video upload failed");
       } finally {
         setMediaProgress(false);
       }

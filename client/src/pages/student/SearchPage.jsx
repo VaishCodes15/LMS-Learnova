@@ -13,13 +13,14 @@ const SearchPage = () => {
   const [selectedCategories, setSelectedCategories] = useState([]);
   const [sortByPrice, setSortByPrice] = useState("");
 
-  const { data, isLoading } = useGetSearchCoursesQuery({
+  const { data, isLoading, isError } = useGetSearchCoursesQuery({
     searchQuery: query,
     categories: selectedCategories,
     sortByPrice,
   });
 
-  const isEmpty = !isLoading && data?.courses?.length === 0;
+  const courses = data?.courses || [];
+  const isEmpty = !isLoading && courses.length === 0;
 
   const handleFilterChange = (categories, price) => {
     setSelectedCategories(categories);
@@ -50,10 +51,14 @@ const SearchPage = () => {
             Array.from({ length: 3 }).map((_, idx) => (
               <CourseSkeleton key={idx} />
             ))
+          ) : isError ? (
+            <p className="py-10 text-center text-red-600">
+              Could not load courses. Please try again later.
+            </p>
           ) : isEmpty ? (
             <CourseNotFound />
           ) : (
-            data.courses?.map((course) => <SearchResult key={course._id} course={course} />)
+            courses.map((course) => <SearchResult key={course._id} course={course} />)
           )}
         </div>
       </div>

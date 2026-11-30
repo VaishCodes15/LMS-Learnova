@@ -1,8 +1,9 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { courseApi } from "./courseApi";
 import { purchaseApi } from "./purchaseApi";
+import { API_URL } from "@/config";
 
-const REVIEW_API = "http://localhost:8080/api/v1/review";
+const REVIEW_API = `${API_URL}/review`;
 
 // after a review changes, refresh course cards (Home) and course detail rating
 const refreshCourseRatings = async (_, { dispatch, queryFulfilled }) => {
