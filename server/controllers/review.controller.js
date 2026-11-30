@@ -77,9 +77,11 @@ export const addOrUpdateReview = async (req, res) => {
     }
 
     // only students who completed payment can review
+    // students who bought the course OR enrolled in it (free course) can review
     const purchase = await CoursePurchase.findOne({ userId, courseId, status: "completed" });
-    if (!purchase) {
-      return res.status(403).json({ success: false, message: "Only students who purchased this course can review it." });
+    const isEnrolled = course.enrolledStudents.some((id) => String(id) === String(userId));
+    if (!purchase && !isEnrolled) {
+      return res.status(403).json({ success: false, message: "Only students enrolled in this course can review it." });
     }
 
     const existing = await Review.findOne({ courseId, userId });

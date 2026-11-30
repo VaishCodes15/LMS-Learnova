@@ -1,6 +1,7 @@
 import express from "express";
 import dotenv from "dotenv";
 import connectDB from "./database/db.js";
+import { syncAllCoursesFreeStatus } from "./utils/courseAccess.js";
 import userRoute from "./routes/user.route.js";
 import cookieParser from "cookie-parser";
 import cors from "cors";
@@ -16,6 +17,9 @@ dotenv.config({});
 
 //call db connection
 connectDB();
+
+//set isFree on existing courses (runs once at startup)
+syncAllCoursesFreeStatus();
 
 const app = express();
 

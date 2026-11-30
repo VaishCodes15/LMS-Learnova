@@ -49,6 +49,10 @@ const courseSchema = new mongoose.Schema({
     type:Number,
     default:0
   },
+    isFree:{
+    type:Boolean,
+    default:false
+  },
   totalReviews:{
     type:Number,
     default:0

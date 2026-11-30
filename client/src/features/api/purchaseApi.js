@@ -27,10 +27,17 @@ export const purchaseApi = createApi({
       refetchOnMountOrArgChange: true,
       refetchOnFocus: true,
     }),
-        verifyPaymentSession: builder.mutation({
+    verifyPaymentSession: builder.mutation({
       query: (sessionId) => ({
         url: `/verify-session/${sessionId}`,
         method: "GET",
+      }),
+      invalidatesTags: ["Course_Detail", "Purchased_Courses"],
+    }),
+    enrollFreeCourse: builder.mutation({
+      query: (courseId) => ({
+        url: `/enroll-free/${courseId}`,
+        method: "POST",
       }),
       invalidatesTags: ["Course_Detail", "Purchased_Courses"],
     }),
@@ -49,5 +56,6 @@ export const {
   useCreateCheckoutSessionMutation,
   useGetCourseDetailWithStatusQuery,
   useVerifyPaymentSessionMutation,
+  useEnrollFreeCourseMutation,
   useGetPurchasedCoursesQuery,
 } = purchaseApi;

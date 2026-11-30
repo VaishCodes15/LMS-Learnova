@@ -6,7 +6,7 @@ const PurchaseCourseProtectedRoute = ({children})=>{
   const {data,isLoading} = useGetCourseDetailWithStatusQuery(courseId);
 
   if(isLoading) return <p>Loading...</p>
-  return data?.purchased ? children : <Navigate to={`/course-detail/${courseId}`}/>
+  return data?.hasAccess ? children : <Navigate to={`/course-detail/${courseId}`}/>
 }
 
 export default PurchaseCourseProtectedRoute;

@@ -213,7 +213,7 @@ const CourseReviews = ({ courseId, purchased, creatorId }) => {
 
         {!purchased && !isCreator && (
           <p className="text-sm text-muted-foreground">
-            Only students who have purchased this course can write a review.
+            Only students enrolled in this course can write a review.
           </p>
         )}
 
@@ -272,7 +272,7 @@ const CourseReviews = ({ courseId, purchased, creatorId }) => {
                         </p>
                         <p className="flex items-center gap-1 text-xs text-green-700 dark:text-green-400">
                           <BadgeCheck className="h-3.5 w-3.5" /> Verified
-                          Purchase
+                          Learner
                         </p>
                       </div>
                     </div>

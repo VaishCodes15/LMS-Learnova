@@ -9,7 +9,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { useGetCourseDetailWithStatusQuery } from "@/features/api/purchaseApi";
+import {
+  useEnrollFreeCourseMutation,
+  useGetCourseDetailWithStatusQuery,
+} from "@/features/api/purchaseApi";
+import { authApi } from "@/features/api/authApi";
+import { useDispatch } from "react-redux";
+import { toast } from "sonner";
 import { BadgeInfo, Lock, PlayCircle } from "lucide-react";
 import React from "react";
 import ReactPlayerImport from "react-player";
@@ -27,17 +33,35 @@ const CourseDetail = () => {
   const courseId = params.courseId;
   const navigate = useNavigate();
 
+  const dispatch = useDispatch();
+
   const { data, isLoading, isError } =
     useGetCourseDetailWithStatusQuery(courseId);
+  const [enrollFreeCourse, { isLoading: isEnrolling }] =
+    useEnrollFreeCourseMutation();
 
   if (isLoading) return <h1>Loading...</h1>;
   if (isError) return <h1>Failed to load course details</h1>;
 
-  const { course, purchased } = data;
-  const handleContinueCourse = () => {
-    if (purchased) {
-      navigate(`/course-progress/${courseId}`);
+  const { course, purchased, isFree, enrolled, hasAccess } = data;
+
+  const handleContinueCourse = async () => {
+    if (!hasAccess) return;
+    // first time opening a free course -> enroll so it shows in My Learning
+    if (isFree && !purchased && !enrolled) {
+      try {
+        await enrollFreeCourse(courseId).unwrap();
+        dispatch(
+          authApi.endpoints.loadUser.initiate(undefined, {
+            forceRefetch: true,
+          }),
+        );
+      } catch (err) {
+        toast.error(err?.data?.message || "Could not start this course.");
+        return;
+      }
     }
+    navigate(`/course-progress/${courseId}`);
   };
 
   const lectures = course?.lectures || [];
@@ -99,7 +123,7 @@ const CourseDetail = () => {
             <CardContent className="space-y-3">
               {lectures.map((lecture, idx) => {
                 const isUnlocked =
-                  Boolean(purchased) || Boolean(lecture?.isPreviewFree);
+                  Boolean(hasAccess) || Boolean(lecture?.isPreviewFree);
                 return (
                   <div
                     key={lecture?._id || idx}
@@ -120,7 +144,7 @@ const CourseDetail = () => {
           </Card>
           <CourseReviews
             courseId={courseId}
-            purchased={purchased}
+            purchased={purchased || enrolled}
             creatorId={course?.creator?._id}
           />
         </div>
@@ -151,21 +175,33 @@ const CourseDetail = () => {
 
               <h1>{previewLecture?.lectureTitle || "No Preview Lecture"}</h1>
               <Separator className="my-2" />
-              <h1 className="text-lg md:text-xl font-semibold">
-                ₹{course?.coursePrice ?? "Course Price"}
-              </h1>
+              {isFree ? (
+                <h1 className="text-lg md:text-xl font-semibold text-green-600">
+                  Free
+                </h1>
+              ) : (
+                <h1 className="text-lg md:text-xl font-semibold">
+                  ₹{course?.coursePrice}
+                </h1>
+              )}
             </CardContent>
 
-            <CardFooter className="flex justify-center p-4">
-              {purchased ? (
+            <CardFooter className="flex flex-col items-center gap-2 p-4">
+              {hasAccess ? (
                 <Button
                   onClick={handleContinueCourse}
+                  disabled={isEnrolling}
                   className="text-white bg-black w-full cursor-pointer"
                 >
-                  Continue course
+                  {isEnrolling ? "Please wait..." : "Continue course"}
                 </Button>
               ) : (
                 <BuyCourseButton courseId={courseId} />
+              )}
+              {isFree && (
+                <p className="text-sm font-medium text-green-600">
+                  Free course
+                </p>
               )}
             </CardFooter>
           </Card>

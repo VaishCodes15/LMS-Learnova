@@ -114,7 +114,7 @@
 //       const response = await publishCourse({ courseId, query: action });
 //       if (response.data) {
 //         refetch();
-//         toast.success(response.data.message); 
+//         toast.success(response.data.message);
 //       }
 //     } catch (error) {
 //       toast.error("Failed to publish or unpublish course!");
@@ -320,7 +320,6 @@
 
 // export default CourseTab;
 
-
 import RichTextEditor from "@/components/RichTextEditor";
 import { Button } from "@/components/ui/button";
 import {
@@ -491,7 +490,7 @@ const CourseTab = () => {
               variant="outline"
               onClick={() =>
                 publishStatusHandler(
-                  courseByIdData?.course?.isPublished ? "false" : "true"
+                  courseByIdData?.course?.isPublished ? "false" : "true",
                 )
               }
               className="hover:cursor-pointer"
@@ -549,7 +548,9 @@ const CourseTab = () => {
                 </SelectTrigger>
                 <SelectContent position="popper" className="w-full bg-white">
                   <SelectGroup>
-                    <SelectLabel className="font-semibold">Category</SelectLabel>
+                    <SelectLabel className="font-semibold">
+                      Category
+                    </SelectLabel>
                     <SelectItem className="hover:bg-gray-100" value="Next JS">
                       Next JS
                     </SelectItem>
@@ -577,7 +578,10 @@ const CourseTab = () => {
                     >
                       MERN Stack Development
                     </SelectItem>
-                    <SelectItem value="Javascript" className="hover:bg-gray-100">
+                    <SelectItem
+                      value="Javascript"
+                      className="hover:bg-gray-100"
+                    >
                       Javascript
                     </SelectItem>
                     <SelectItem value="Python" className="hover:bg-gray-100">
@@ -631,6 +635,10 @@ const CourseTab = () => {
                 onChange={changeEventHandler}
                 placeholder="399"
               />
+              <p className="text-xs text-muted-foreground">
+                Leave empty to make this a free course. A course is also free
+                when all its lectures are marked free.
+              </p>
             </div>
           </div>
           <div className="space-y-2">

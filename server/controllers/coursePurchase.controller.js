@@ -14,6 +14,14 @@ export const createCheckoutSession = async (req, res) => {
     const course = await Course.findById(courseId);
     if (!course) return res.status(404).json({ message: "Course not found!" });
 
+        // free courses never go to Stripe
+    if (course.isFree) {
+      return res.status(400).json({
+        success: false,
+        message: "This is a free course. No purchase needed.",
+      });
+    }
+
     // Agar user ne already course complete kar liya hai toh dobara checkout mat banao
     const alreadyPurchased = await CoursePurchase.findOne({
       userId,
@@ -269,6 +277,33 @@ export const verifyCheckoutSession = async (req, res) => {
   }
 };
 
+// Enroll in a FREE course (no Stripe). Adds course to "My Learning".
+export const enrollFreeCourse = async (req, res) => {
+  try {
+    const userId = req.id;
+    const { courseId } = req.params;
+
+    const course = await Course.findById(courseId);
+    if (!course || !course.isPublished) {
+      return res.status(404).json({ success: false, message: "Course not found!" });
+    }
+    if (!course.isFree) {
+      return res.status(400).json({
+        success: false,
+        message: "This course is paid. Please purchase it to continue.",
+      });
+    }
+
+    await User.findByIdAndUpdate(userId, { $addToSet: { enrolledCourses: course._id } });
+    await Course.findByIdAndUpdate(course._id, { $addToSet: { enrolledStudents: userId } });
+
+    return res.status(200).json({ success: true, message: "You are enrolled in this free course." });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ success: false, message: "Failed to enroll in course" });
+  }
+};
+
 //course details in details page to student
 export const getCourseDetailWithPurchaseStatus = async (req, res) => {
   try {
@@ -290,9 +325,22 @@ export const getCourseDetailWithPurchaseStatus = async (req, res) => {
       status: "completed",
     });
 
+    // return res.status(200).json({
+    //   course,
+    //   purchased: Boolean(completedPurchase),
+    // });
+        const purchased = Boolean(completedPurchase);
+    const enrolled = course.enrolledStudents.some(
+      (id) => String(id) === String(userId)
+    );
+
     return res.status(200).json({
       course,
-      purchased: Boolean(completedPurchase),
+      purchased,
+      isFree: Boolean(course.isFree),
+      enrolled,
+      // can open course-progress page: bought it, it's free, or already enrolled
+      hasAccess: purchased || Boolean(course.isFree) || enrolled,
     });
   } catch (error) {
     console.log(error);

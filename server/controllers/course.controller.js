@@ -1,13 +1,14 @@
 import { response } from "express";
 import { Course } from "../models/course.model.js";
 import { Lecture } from "../models/lecture.model.js";
-
+import { refreshCourseFreeStatus } from "../utils/courseAccess.js";
 import {
   deleteMediaFromCloudinary,
   deleteVideoFromCloudinary,
   uploadMedia,
 } from "../utils/cloudinary.js";
 import { populate } from "dotenv";
+
 export const createCourse = async (req, res) => {
   try {
     const { courseTitle, category } = req.body;
@@ -96,9 +97,13 @@ export const editCourse = async (req, res) => {
       courseThumbnail: courseThumbnail?.secure_url,
     };
 
-    course = await Course.findByIdAndUpdate(courseId, updateData, {
-      new: true,
-    });
+    // course = await Course.findByIdAndUpdate(courseId, updateData, {
+    //   new: true,
+    // });
+    await Course.findByIdAndUpdate(courseId, updateData);
+    // price may have changed -> recalculate free / paid
+    await refreshCourseFreeStatus(courseId);
+    course = await Course.findById(courseId);
     return res.status(200).json({
       course,
       message: "Course updated successfully.",
@@ -149,6 +154,8 @@ export const createLecture = async (req, res) => {
     if (course) {
       course.lectures.push(lecture._id);
       await course.save();
+      // new lecture is locked by default -> recalculate free / paid
+      await refreshCourseFreeStatus(courseId);
     }
     return res.status(201).json({
       lecture,
@@ -177,12 +184,12 @@ export const searchCourse = async (req, res) => {
     //create search query
     const searchCriteria = {
       isPublished: true,
-      };
-      // $or: [
-      //   { courseTitle: { $regex: query, $options: "i" } },
-      //   { subTitle: { $regex: query, $options: "i" } },
-      //   { category: { $regex: query, $options: "i" } },
-      // ],
+    };
+    // $or: [
+    //   { courseTitle: { $regex: query, $options: "i" } },
+    //   { subTitle: { $regex: query, $options: "i" } },
+    //   { category: { $regex: query, $options: "i" } },
+    // ],
     if (cleanQuery !== "") {
       searchCriteria.$or = [
         { courseTitle: { $regex: cleanQuery, $options: "i" } },
@@ -190,13 +197,16 @@ export const searchCourse = async (req, res) => {
         { category: { $regex: cleanQuery, $options: "i" } },
       ];
     }
-   
+
     // Convert comma-separated string into array & match case-insensitively
     const categoryList = Array.isArray(categories)
       ? categories
       : typeof categories === "string" && categories.trim() !== ""
-      ? categories.split(",").map((item) => item.trim()).filter(Boolean)
-      : [];
+        ? categories
+            .split(",")
+            .map((item) => item.trim())
+            .filter(Boolean)
+        : [];
 
     // if categories selected
     // if (categories.length > 0) {
@@ -206,10 +216,7 @@ export const searchCourse = async (req, res) => {
       searchCriteria.category = {
         $in: categoryList.map(
           (cat) =>
-            new RegExp(
-              `^${cat.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
-              "i"
-            )
+            new RegExp(`^${cat.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i"),
         ),
       };
     }
@@ -306,6 +313,8 @@ export const editLecture = async (req, res) => {
       course.lectures.push(lecture._id);
       await course.save();
     }
+        // free toggle may have changed -> recalculate free / paid
+    await refreshCourseFreeStatus(courseId);
     return res.status(200).json({
       lecture,
       message: "Lecture updated successfully.",
@@ -333,10 +342,20 @@ export const removeLecture = async (req, res) => {
       await deleteVideoFromCloudinary(lecture.publicId);
     }
     //remove lecture reference from same course
+    // await Course.updateOne(
+    //   { lectures: lectureId }, //find course that contain that lecture
+    //   { $pull: { lectures: lectureId } }, // remove lecture id from lecture's array
+    // );
+        //remove lecture reference from same course
+    const parentCourse = await Course.findOne({ lectures: lectureId }).select("_id");
     await Course.updateOne(
       { lectures: lectureId }, //find course that contain that lecture
       { $pull: { lectures: lectureId } }, // remove lecture id from lecture's array
     );
+    // lecture list changed -> recalculate free / paid
+    if (parentCourse) {
+      await refreshCourseFreeStatus(parentCourse._id);
+    }
     return res.status(200).json({
       message: "Lecture removed!",
     });
@@ -395,7 +414,6 @@ export const togglePublishCourse = async (req, res) => {
   }
 };
 
-
 // Remove course along with its lectures and Cloudinary media
 export const removeCourse = async (req, res) => {
   try {
@@ -411,14 +429,19 @@ export const removeCourse = async (req, res) => {
 
     // 1. Delete course thumbnail from Cloudinary if present
     if (course.courseThumbnail) {
-      const thumbPublicId = course.courseThumbnail.split("/").pop().split(".")[0];
+      const thumbPublicId = course.courseThumbnail
+        .split("/")
+        .pop()
+        .split(".")[0];
       if (thumbPublicId) {
         await deleteMediaFromCloudinary(thumbPublicId);
       }
     }
 
     // 2. Find all lectures belonging to this course and delete their videos from Cloudinary
-    const lectures = await Lecture.find({ _id: { $in: course.lectures || [] } });
+    const lectures = await Lecture.find({
+      _id: { $in: course.lectures || [] },
+    });
     for (const lecture of lectures) {
       if (lecture.publicId) {
         await deleteVideoFromCloudinary(lecture.publicId);
@@ -433,22 +456,29 @@ export const removeCourse = async (req, res) => {
       const { User } = await import("../models/user.model.js");
       await User.updateMany(
         { enrolledCourses: courseId },
-        { $pull: { enrolledCourses: courseId } }
+        { $pull: { enrolledCourses: courseId } },
       );
     } catch (userCleanupErr) {
-      console.log("User enrolledCourses cleanup skipped:", userCleanupErr.message);
+      console.log(
+        "User enrolledCourses cleanup skipped:",
+        userCleanupErr.message,
+      );
     }
 
     // 5. Clean up CoursePurchase records for this course (if CoursePurchase model is available)
     try {
-      const { CoursePurchase } = await import("../models/coursePurchase.model.js");
+      const { CoursePurchase } =
+        await import("../models/coursePurchase.model.js");
       await CoursePurchase.deleteMany({ courseId });
     } catch (purchaseCleanupErr) {
-      console.log("CoursePurchase cleanup skipped:", purchaseCleanupErr.message);
+      console.log(
+        "CoursePurchase cleanup skipped:",
+        purchaseCleanupErr.message,
+      );
     }
 
     //6.Delete all reviews of this course
-     try {
+    try {
       const { Review } = await import("../models/review.model.js");
       await Review.deleteMany({ courseId });
     } catch (reviewCleanupErr) {
