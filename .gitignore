@@ -34,3 +34,4 @@ server/.env
 client/.env
 Mongodb_uname_password.txt
 lms-bgremove-mainlogo.png
+server/uploads/
