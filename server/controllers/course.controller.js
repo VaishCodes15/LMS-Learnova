@@ -186,6 +186,9 @@ export const createLecture = async (req, res) => {
 export const searchCourse = async (req, res) => {
   try {
     const { query = "", categories = [], sortByPrice = "" } = req.query;
+    // pagination: ?page=1&limit=12 (limit max 48)
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(48, Math.max(1, parseInt(req.query.limit, 10) || 12));
 
     const rawQuery = typeof query === "string" ? query.trim() : "";
     const cleanQuery =
@@ -227,16 +230,26 @@ export const searchCourse = async (req, res) => {
       sortOptions.coursePrice = 1; //sort by price in ascending order
     } else if (sortByPrice === "high") {
       sortOptions.coursePrice = -1; //descending order
-    } else {
-      sortOptions.createdAt = -1; //newest first
     }
-    const courses = await Course.find(searchCriteria)
-      .populate({ path: "creator", select: "name photoUrl" })
-      .sort(sortOptions);
+    sortOptions.createdAt = -1; // newest first (also breaks price ties)
+    sortOptions._id = -1; // stable order between pages
+
+    const [total, courses] = await Promise.all([
+      Course.countDocuments(searchCriteria),
+      Course.find(searchCriteria)
+        .populate({ path: "creator", select: "name photoUrl" })
+        .sort(sortOptions)
+        .skip((page - 1) * limit)
+        .limit(limit),
+    ]);
 
     return res.status(200).json({
       success: true,
       courses: courses || [],
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
     });
   } catch (error) {
     console.log(error);
@@ -248,13 +261,20 @@ export const searchCourse = async (req, res) => {
 };
 
 //get published course (show to students on Home)
-export const getPublishedCourse = async (_, res) => {
+// ?limit=8 -> only the newest 8 (Home page). Also returns total for "View all" button.
+export const getPublishedCourse = async (req, res) => {
   try {
-    const courses = await Course.find({ isPublished: true })
+    const limit = Math.min(48, Math.max(0, parseInt(req.query.limit, 10) || 0));
+    const filter = { isPublished: true };
+    let findQuery = Course.find(filter)
       .populate({ path: "creator", select: "name photoUrl" })
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1, _id: -1 });
+    if (limit) findQuery = findQuery.limit(limit);
+
+    const [courses, total] = await Promise.all([findQuery, Course.countDocuments(filter)]);
     return res.status(200).json({
       courses,
+      total,
     });
   } catch (error) {
     console.log(error);

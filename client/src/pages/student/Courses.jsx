@@ -5,22 +5,34 @@ import { Button } from "@/components/ui/button";
 import Course from "./Course";
 import { useGetPublishedCourseQuery } from "@/features/api/courseApi";
 
+// Home page shows only the newest courses (2 rows), the rest are on the Explore page.
+const HOME_LIMIT = 8;
+
+// how many cards are visible per screen size = 2 full rows:
+//   phone (1 col) -> 4 | tablet (2 cols) -> 4 | laptop (3 cols) -> 6 | desktop (4 cols) -> 8
+const visibilityClass = (index) => {
+  if (index < 4) return "";
+  if (index < 6) return "hidden lg:flex";
+  return "hidden xl:flex";
+};
+
 const Courses = () => {
-  const { data, isLoading, isError } = useGetPublishedCourseQuery();
+  const { data, isLoading, isError } = useGetPublishedCourseQuery(HOME_LIMIT);
   const courses = data?.courses || [];
+  const total = data?.total ?? courses.length;
 
   return (
     <section className="py-14 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 md:px-6">
         <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p className="text-sm font-bold uppercase tracking-wider text-primary">Explore</p>
-            <h2 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">Our courses</h2>
+            <p className="text-sm font-bold uppercase tracking-wider text-primary">Fresh picks</p>
+            <h2 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">Newest courses</h2>
             <p className="mt-2 text-muted-foreground">
-              Hand-picked courses to help you build real, job-ready skills.
+              The latest courses added by our instructors.
             </p>
           </div>
-          <Button asChild variant="outline" size="lg" className="w-fit rounded-xl px-4 font-semibold">
+          <Button asChild variant="outline" size="lg" className="hidden w-fit rounded-xl px-4 font-semibold sm:inline-flex">
             <Link to="/course/search?query=">
               View all courses <ArrowRight />
             </Link>
@@ -38,11 +50,33 @@ const Courses = () => {
             <p className="text-sm text-muted-foreground">New courses are coming soon. Check back later!</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {isLoading
-              ? Array.from({ length: 8 }).map((_, index) => <CourseSkeleton key={index} />)
-              : courses.map((course) => <Course key={course._id} course={course} />)}
-          </div>
+          <>
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {isLoading
+                ? Array.from({ length: HOME_LIMIT }).map((_, index) => (
+                    <CourseSkeleton key={index} className={visibilityClass(index)} />
+                  ))
+                : courses.map((course, index) => (
+                    <div key={course._id} className={`flex-col ${visibilityClass(index) || "flex"}`}>
+                      <Course course={course} />
+                    </div>
+                  ))}
+            </div>
+
+            {/* "view more" -> Explore page with every course */}
+            {!isLoading && total > 4 && (
+              <div className="mt-10 flex flex-col items-center gap-2 text-center">
+                <Button asChild size="lg" className="h-12 rounded-xl px-6 text-[15px] font-semibold">
+                  <Link to="/course/search?query=">
+                    Explore all {total} courses <ArrowRight />
+                  </Link>
+                </Button>
+                <p className="text-sm text-muted-foreground">
+                  Search, filter by category and sort by price.
+                </p>
+              </div>
+            )}
+          </>
         )}
       </div>
     </section>
@@ -51,8 +85,8 @@ const Courses = () => {
 
 export default Courses;
 
-export const CourseSkeleton = () => (
-  <div className="overflow-hidden rounded-2xl border border-border bg-card">
+export const CourseSkeleton = ({ className = "" }) => (
+  <div className={`overflow-hidden rounded-2xl border border-border bg-card ${className}`}>
     <Skeleton className="aspect-video w-full rounded-none bg-muted" />
     <div className="space-y-3 p-4">
       <Skeleton className="h-4 w-24 bg-muted" />

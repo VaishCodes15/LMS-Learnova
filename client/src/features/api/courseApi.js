@@ -23,7 +23,7 @@ export const courseApi = createApi({
       invalidatesTags: ["Refetch_Creator_Course", "Refetch_Published_Course"],
     }),
     getSearchCourses: builder.query({
-      query: ({ searchQuery = "", categories = [], sortByPrice = "" }) => {
+      query: ({ searchQuery = "", categories = [], sortByPrice = "", page = 1, limit = 12 }) => {
         const cleanQuery = searchQuery ?? "";
         //build query string
         let queryString = `/search?query=${encodeURIComponent(searchQuery)}`;
@@ -37,6 +37,8 @@ export const courseApi = createApi({
         if (sortByPrice) {
           queryString += `&sortByPrice=${encodeURIComponent(sortByPrice)}`;
         }
+        //pagination
+        queryString += `&page=${page}&limit=${limit}`;
         return {
           url: queryString,
           method: "GET",
@@ -44,9 +46,10 @@ export const courseApi = createApi({
       },
       providesTags: ["Refetch_Published_Course"],
     }),
+    // pass a number to get only the newest N courses (Home page)
     getPublishedCourse: builder.query({
-      query: () => ({
-        url: "/published-courses",
+      query: (limit) => ({
+        url: limit ? `/published-courses?limit=${limit}` : "/published-courses",
         method: "GET",
       }),
       providesTags: ["Refetch_Published_Course"],

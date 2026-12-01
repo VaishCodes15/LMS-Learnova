@@ -9,6 +9,12 @@ const levelStyle = {
   Advance: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
 };
 
+// courses created in the last NEW_COURSE_DAYS days get a "New" badge
+const NEW_COURSE_DAYS = 7;
+export const isNewCourse = (course) =>
+  Boolean(course?.createdAt) &&
+  Date.now() - new Date(course.createdAt).getTime() < NEW_COURSE_DAYS * 24 * 60 * 60 * 1000;
+
 // `progress` is passed only on My Learning -> card shows progress and opens the course player
 const Course = ({ course, progress }) => {
   const link = progress ? `/course-progress/${course._id}` : `/course-detail/${course._id}`;
@@ -33,10 +39,19 @@ const Course = ({ course, progress }) => {
             {course.courseTitle?.charAt(0)}
           </div>
         )}
-        {!progress && course.isFree && (
-          <span className="absolute left-3 top-3 rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white shadow">
-            Free
-          </span>
+        {!progress && (isNewCourse(course) || course.isFree) && (
+          <div className="absolute left-3 top-3 flex gap-1.5">
+            {isNewCourse(course) && (
+              <span className="rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-amber-950 shadow">
+                New
+              </span>
+            )}
+            {course.isFree && (
+              <span className="rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white shadow">
+                Free
+              </span>
+            )}
+          </div>
         )}
       </div>
 

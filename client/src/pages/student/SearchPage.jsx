@@ -4,13 +4,18 @@ import { SearchX, Search, SlidersHorizontal, X } from "lucide-react";
 import Filter from "./Filter";
 import Course from "./Course";
 import { CourseSkeleton } from "./Courses";
+import Pagination from "@/components/Pagination";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useGetSearchCoursesQuery } from "@/features/api/courseApi";
 
+// courses per page on the Explore page (fills 1, 2 and 3 column grids evenly)
+const PAGE_SIZE = 12;
+
 const SearchPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const query = searchParams.get("query") || "";
+  const page = Math.max(1, parseInt(searchParams.get("page"), 10) || 1);
   const [searchInput, setSearchInput] = useState(query);
   const [selectedCategories, setSelectedCategories] = useState([]);
   const [sortByPrice, setSortByPrice] = useState("");
@@ -23,12 +28,32 @@ const SearchPage = () => {
     searchQuery: query,
     categories: selectedCategories,
     sortByPrice,
+    page,
+    limit: PAGE_SIZE,
   });
   const courses = data?.courses || [];
+  const total = data?.total ?? courses.length;
+  const totalPages = data?.totalPages || 1;
+
+  // keep ?query and set ?page (page 1 = no page param)
+  const goToPage = (nextPage) => {
+    const params = { query };
+    if (nextPage > 1) params.page = String(nextPage);
+    setSearchParams(params);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // page number from an old link can be too big after filters -> go to last page
+  useEffect(() => {
+    if (data && page > totalPages) goToPage(totalPages);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, page, totalPages]);
 
   const handleFilterChange = (categories, price) => {
     setSelectedCategories(categories);
     setSortByPrice(price);
+    // new filters -> start again from page 1
+    if (page !== 1) setSearchParams({ query });
   };
 
   const submitSearch = (e) => {
@@ -53,7 +78,15 @@ const SearchPage = () => {
             )}
           </h1>
           <p className="mt-2 text-muted-foreground">
-            {isLoading ? "Searching..." : `${courses.length} ${courses.length === 1 ? "course" : "courses"} found`}
+            {isLoading
+              ? "Searching..."
+              : total === 0
+                ? "No courses found"
+                : `${total} ${total === 1 ? "course" : "courses"} found${
+                    totalPages > 1
+                      ? ` · showing ${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, total)}`
+                      : ""
+                  }`}
           </p>
           <form onSubmit={submitSearch} role="search" className="mt-5 flex max-w-xl gap-2">
             <div className="relative flex-1">
@@ -122,7 +155,7 @@ const SearchPage = () => {
                   />
                 </div>
                 <Button size="lg" className="mt-2 h-11 w-full rounded-xl font-semibold" onClick={() => setFiltersOpen(false)}>
-                  Show {courses.length} results
+                  Show {total} results
                 </Button>
               </SheetContent>
             </Sheet>
@@ -160,11 +193,18 @@ const SearchPage = () => {
           ) : courses.length === 0 ? (
             <CourseNotFound />
           ) : (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-              {courses.map((course) => (
-                <Course key={course._id} course={course} />
-              ))}
-            </div>
+            <>
+              <div
+                className={`grid grid-cols-1 gap-6 transition-opacity sm:grid-cols-2 xl:grid-cols-3 ${
+                  isFetching ? "opacity-60" : ""
+                }`}
+              >
+                {courses.map((course) => (
+                  <Course key={course._id} course={course} />
+                ))}
+              </div>
+              <Pagination page={page} totalPages={totalPages} onPageChange={goToPage} />
+            </>
           )}
         </div>
       </div>
