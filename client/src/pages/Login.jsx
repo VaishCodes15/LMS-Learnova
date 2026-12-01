@@ -29,6 +29,8 @@ const Login = () => {
     email: "",
     password: "",
     role: "student",
+    expertise: "", // instructor only
+    portfolioUrl: "", // instructor only
   });
 
   const [activeTab, setActiveTab] = useState("login");
@@ -94,13 +96,17 @@ const Login = () => {
       if (type === "signup") {
         setLoginInput({ email: signupInput.email, password: "" });
         setUnverifiedEmail(signupInput.email);
-        setSignupInput({ name: "", email: "", password: "", role: "student" });
+        setSignupInput({ name: "", email: "", password: "", role: "student", expertise: "", portfolioUrl: "" });
         setActiveTab("login");
       } else {
         setUnverifiedEmail("");
         navigate(redirectTo, { replace: true });
       }
     } catch (err) {
+      if (type === "login" && err?.data?.blocked) {
+        toast.error(err.data.message, { duration: 8000 });
+        return;
+      }
       if (type === "login" && err?.data?.needsVerification) {
         setUnverifiedEmail(loginInput.email);
       }
@@ -248,12 +254,48 @@ const Login = () => {
                     name="role"
                     value={signupInput.role}
                     onChange={(e) => changeInputHandler(e, "signup")}
-                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
                     <option value="student">Student</option>
                     <option value="instructor">Instructor</option>
                   </select>
                 </div>
+
+                {/* instructors tell the admin what they will teach (admin approves the account) */}
+                {signupInput.role === "instructor" && (
+                  <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/50 p-3">
+                    <p className="text-xs text-muted-foreground">
+                      Instructor accounts are reviewed by our admin before you can publish courses.
+                    </p>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="signup-expertise">What will you teach? Your experience</Label>
+                      <textarea
+                        id="signup-expertise"
+                        name="expertise"
+                        rows={3}
+                        maxLength={500}
+                        value={signupInput.expertise}
+                        onChange={(e) => changeInputHandler(e, "signup")}
+                        placeholder="e.g. 5 years as a React developer, I want to teach React and Node.js"
+                        className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                      />
+                      <span className="text-right text-xs text-muted-foreground">
+                        {(signupInput.expertise || "").length}/500 (min 20)
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="signup-portfolio">LinkedIn / portfolio link (optional)</Label>
+                      <Input
+                        id="signup-portfolio"
+                        name="portfolioUrl"
+                        type="url"
+                        value={signupInput.portfolioUrl}
+                        onChange={(e) => changeInputHandler(e, "signup")}
+                        placeholder="https://linkedin.com/in/your-name"
+                      />
+                    </div>
+                  </div>
+                )}
 
                 <div className="pt-1">
                   <Button

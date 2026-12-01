@@ -322,6 +322,7 @@
 
 import RichTextEditor from "@/components/RichTextEditor";
 import CategorySelect from "@/components/CategorySelect";
+import CourseReviewBanner from "./CourseReviewBanner";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -478,6 +479,9 @@ const CourseTab = () => {
     }
   }, [removeSuccess, removeError, removeData, navigate]);
 
+  const reviewStatus = courseByIdData?.course?.reviewStatus || "draft";
+  const isLive = Boolean(courseByIdData?.course?.isPublished);
+
   return (
     <>
       <Card>
@@ -489,17 +493,20 @@ const CourseTab = () => {
             </CardDescription>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
+            {/* draft/rejected -> submit for admin review | pending -> withdraw | live -> unpublish */}
             <Button
               disabled={courseByIdData?.course?.lectures?.length === 0}
-              variant="outline"
-              onClick={() =>
-                publishStatusHandler(
-                  courseByIdData?.course?.isPublished ? "false" : "true",
-                )
-              }
+              variant={reviewStatus === "pending" || isLive ? "outline" : "default"}
+              onClick={() => publishStatusHandler(isLive || reviewStatus === "pending" ? "false" : "true")}
               className="hover:cursor-pointer"
             >
-              {courseByIdData?.course?.isPublished ? "Unpublish" : "Publish"}
+              {isLive
+                ? "Unpublish"
+                : reviewStatus === "pending"
+                  ? "Withdraw from review"
+                  : reviewStatus === "rejected"
+                    ? "Resubmit for review"
+                    : "Submit for review"}
             </Button>
             <Button
               type="button"
@@ -519,6 +526,10 @@ const CourseTab = () => {
             </Button>
           </div>
         </CardHeader>
+        {/* course review status (set by the admin) */}
+        <div className="px-6">
+          <CourseReviewBanner course={courseByIdData?.course} />
+        </div>
         <CardContent>
           <div className="space-y-2 mt-4">
             <Label>Title</Label>

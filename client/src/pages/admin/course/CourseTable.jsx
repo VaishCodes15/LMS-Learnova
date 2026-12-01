@@ -11,16 +11,23 @@ import {
 } from "@/components/ui/table";
 import { useGetCreatorCourseQuery } from "@/features/api/courseApi";
 
-const StatusBadge = ({ published }) =>
-  published ? (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-      <span className="size-1.5 rounded-full bg-emerald-500" /> Published
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
-      <span className="size-1.5 rounded-full bg-muted-foreground/60" /> Draft
+// live / waiting for admin review / changes needed / draft
+const STATUS_STYLE = {
+  live: ["Live", "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300", "bg-emerald-500"],
+  pending: ["In review", "bg-amber-500/10 text-amber-700 dark:text-amber-300", "bg-amber-500"],
+  rejected: ["Changes needed", "bg-destructive/10 text-destructive", "bg-destructive"],
+  draft: ["Draft", "bg-muted text-muted-foreground", "bg-muted-foreground/60"],
+};
+
+const StatusBadge = ({ course }) => {
+  const key = course.isPublished ? "live" : course.reviewStatus || "draft";
+  const [label, tone, dot] = STATUS_STYLE[key] || STATUS_STYLE.draft;
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone}`}>
+      <span className={`size-1.5 rounded-full ${dot}`} /> {label}
     </span>
   );
+};
 
 const price = (course) =>
   course?.isFree ? "Free" : `₹${Number(course?.coursePrice || 0).toLocaleString("en-IN")}`;
@@ -37,7 +44,8 @@ const CourseTable = () => {
           <h1 className="text-2xl font-extrabold tracking-tight">My courses</h1>
           <p className="text-muted-foreground">
             {courses.length} {courses.length === 1 ? "course" : "courses"} ·{" "}
-            {courses.filter((c) => c.isPublished).length} published
+            {courses.filter((c) => c.isPublished).length} live ·{" "}
+            {courses.filter((c) => c.reviewStatus === "pending").length} in review
           </p>
         </div>
         <Button asChild size="lg" className="rounded-xl font-semibold">
@@ -92,7 +100,7 @@ const CourseTable = () => {
                     </TableCell>
                     <TableCell className="font-semibold">{price(course)}</TableCell>
                     <TableCell>
-                      <StatusBadge published={course.isPublished} />
+                      <StatusBadge course={course} />
                     </TableCell>
                     <TableCell>
                       <button
@@ -129,7 +137,7 @@ const CourseTable = () => {
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-2 font-semibold leading-snug">{course.courseTitle}</p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                      <StatusBadge published={course.isPublished} />
+                      <StatusBadge course={course} />
                       <span className="text-sm font-semibold">{price(course)}</span>
                     </div>
                   </div>

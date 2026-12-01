@@ -6,6 +6,7 @@ import { purchaseApi } from "@/features/api/purchaseApi";
 import { courseProgressApi } from "@/features/api/courseProgressApi";
 import { reviewApi } from "@/features/api/reviewApi";
 import { contactApi } from "@/features/api/contactApi";
+import { adminApi } from "@/features/api/adminApi";
 
 export const appStore = configureStore({
   reducer: rootReducer,
@@ -17,6 +18,7 @@ export const appStore = configureStore({
       courseProgressApi.middleware,
       reviewApi.middleware,
       contactApi.middleware,
+      adminApi.middleware,
     ),
 });
 

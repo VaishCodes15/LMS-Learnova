@@ -13,6 +13,7 @@ import {
   Search,
   User,
   GraduationCap,
+  ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,6 +36,7 @@ import { purchaseApi } from "@/features/api/purchaseApi";
 import { courseProgressApi } from "@/features/api/courseProgressApi";
 import { reviewApi } from "@/features/api/reviewApi";
 import { contactApi } from "@/features/api/contactApi";
+import { adminApi } from "@/features/api/adminApi";
 
 // main navigation links (desktop center + mobile menu)
 const navLinks = [
@@ -100,7 +102,7 @@ const Navbar = () => {
       toast.success("Logged out.");
     }
     // clear all cached data so the next user never sees the previous user's courses
-    [authApi, courseApi, purchaseApi, courseProgressApi, reviewApi, contactApi].forEach((api) =>
+    [authApi, courseApi, purchaseApi, courseProgressApi, reviewApi, contactApi, adminApi].forEach((api) =>
       dispatch(api.util.resetApiState())
     );
     navigate("/login");
@@ -110,6 +112,7 @@ const Navbar = () => {
     link.end ? location.pathname === link.to : location.pathname.startsWith(link.match || link.to);
 
   const isInstructor = user?.role === "instructor";
+  const isSiteAdmin = user?.role === "admin";
 
   return (
     <header
@@ -154,6 +157,13 @@ const Navbar = () => {
                   </Link>
                 </Button>
               )}
+              {isSiteAdmin && (
+                <Button asChild variant="outline" size="lg" className="hidden rounded-full px-4 lg:inline-flex">
+                  <Link to="/admin-panel">
+                    <ShieldCheck /> Admin Panel
+                  </Link>
+                </Button>
+              )}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
@@ -192,6 +202,13 @@ const Navbar = () => {
                       <DropdownMenuItem asChild className="cursor-pointer px-2 py-2">
                         <Link to="/admin/dashboard">
                           <LayoutDashboard /> Instructor Dashboard
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
+                    {isSiteAdmin && (
+                      <DropdownMenuItem asChild className="cursor-pointer px-2 py-2">
+                        <Link to="/admin-panel">
+                          <ShieldCheck /> Admin Panel
                         </Link>
                       </DropdownMenuItem>
                     )}
@@ -235,6 +252,7 @@ const MobileMenu = ({ user, isActive, onLogout }) => {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const isInstructor = user?.role === "instructor";
+  const isSiteAdmin = user?.role === "admin";
 
   const itemClass = (active) =>
     `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition-colors ${
@@ -309,6 +327,13 @@ const MobileMenu = ({ user, isActive, onLogout }) => {
                   <SheetClose asChild>
                     <Link to="/admin/dashboard" className={itemClass(false)}>
                       <LayoutDashboard className="size-5 text-primary" /> Instructor Dashboard
+                    </Link>
+                  </SheetClose>
+                )}
+                {isSiteAdmin && (
+                  <SheetClose asChild>
+                    <Link to="/admin-panel" className={itemClass(false)}>
+                      <ShieldCheck className="size-5 text-primary" /> Admin Panel
                     </Link>
                   </SheetClose>
                 )}

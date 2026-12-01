@@ -124,8 +124,9 @@ const CourseDetail = () => {
       {/* ---------- header ---------- */}
       <section className="relative overflow-hidden bg-ink text-white">
         <div aria-hidden className="absolute -right-24 -top-24 size-96 rounded-full bg-teal-500/20 blur-3xl" />
-        <div className="relative mx-auto max-w-7xl px-4 py-10 md:px-6 lg:py-14">
-          <div className="lg:max-w-[62%]">
+        {/* same 2-column grid as the content below -> header text always stops before the price card */}
+        <div className="relative mx-auto grid max-w-7xl gap-8 px-4 py-10 md:px-6 lg:grid-cols-[1fr_380px] lg:gap-10 lg:py-14">
+          <div className="min-w-0 break-words">
             <nav className="mb-4 flex flex-wrap items-center gap-1 text-sm text-teal-200/80">
               <Link to="/" className="hover:text-white">Home</Link>
               <ChevronRight className="size-4" />
@@ -239,7 +240,7 @@ const CourseDetail = () => {
           <section>
             <h2 className="mb-3 text-2xl font-extrabold tracking-tight">About this course</h2>
             <div
-              className="prose-sm max-w-none space-y-3 text-[15px] leading-relaxed text-foreground/85 [&_a]:text-primary [&_li]:ml-5 [&_ol]:list-decimal [&_ul]:list-disc"
+              className="prose-sm max-w-none space-y-3 text-[15px] leading-relaxed text-foreground/85 [overflow-wrap:anywhere] [&_a]:text-primary [&_a]:underline [&_img]:h-auto [&_img]:max-w-full [&_li]:ml-5 [&_ol]:list-decimal [&_pre]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_ul]:list-disc"
               dangerouslySetInnerHTML={{ __html: course.description || "<p>No description yet.</p>" }}
             />
           </section>

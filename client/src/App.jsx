@@ -25,11 +25,19 @@ import {
   AdminRoute,
   AuthenticatedUser,
   ProtectedRoute,
+  SiteAdminRoute,
 } from "./components/ProtectedRoutes";
 import PurchaseCourseProtectedRoute from "./components/PurchaseCourseProtectedRoute";
 import About from "./pages/About";
 import NotFound from "./pages/NotFound";
 import CourseStudents from "./pages/admin/course/CourseStudents";
+import AdminLayout from "./pages/adminPanel/AdminLayout";
+import AdminOverview from "./pages/adminPanel/AdminOverview";
+import AdminInstructors from "./pages/adminPanel/AdminInstructors";
+import AdminCourses from "./pages/adminPanel/AdminCourses";
+import AdminCourseReview from "./pages/adminPanel/AdminCourseReview";
+import AdminUsers from "./pages/adminPanel/AdminUsers";
+import AdminMessages from "./pages/adminPanel/AdminMessages";
 import Contact from "./pages/Contact";
 
 const appRouter = createBrowserRouter([
@@ -162,6 +170,23 @@ const appRouter = createBrowserRouter([
             path: "course/:courseId/lecture/:lectureId",
             element: <EditLecture />,
           },
+        ],
+      },
+      // ---------- platform admin (role "admin") ----------
+      {
+        path: "admin-panel",
+        element: (
+          <SiteAdminRoute>
+            <AdminLayout />
+          </SiteAdminRoute>
+        ),
+        children: [
+          { index: true, element: <AdminOverview /> },
+          { path: "instructors", element: <AdminInstructors /> },
+          { path: "courses", element: <AdminCourses /> },
+          { path: "courses/:courseId", element: <AdminCourseReview /> },
+          { path: "users", element: <AdminUsers /> },
+          { path: "messages", element: <AdminMessages /> },
         ],
       },
       {

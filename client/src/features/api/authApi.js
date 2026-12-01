@@ -81,6 +81,22 @@ export const authApi = createApi({
         body: { currentPassword, newPassword },
       }),
     }),
+    // instructor whose request was rejected applies again
+    reapplyInstructor: builder.mutation({
+      query: ({ expertise, portfolioUrl }) => ({
+        url: "instructor/reapply",
+        method: "POST",
+        body: { expertise, portfolioUrl },
+      }),
+      async onQueryStarted(_, { queryFulfilled, dispatch }) {
+        try {
+          const result = await queryFulfilled;
+          dispatch(userLoggedIn({ user: result.data.user }));
+        } catch (err) {
+          console.log(err);
+        }
+      },
+    }),
     updateUser: builder.mutation({
       query: (formData) => ({
         url: "profile/update",
@@ -103,4 +119,5 @@ export const {
   useResetPasswordMutation,
   useUpdateUserMutation,
   useChangePasswordMutation,
+  useReapplyInstructorMutation,
 } = authApi;
