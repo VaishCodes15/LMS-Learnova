@@ -16,7 +16,7 @@ export const appStore = configureStore({
       purchaseApi.middleware,
       courseProgressApi.middleware,
       reviewApi.middleware,
-            contactApi.middleware,
+      contactApi.middleware,
     ),
 });
 

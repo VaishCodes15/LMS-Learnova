@@ -153,7 +153,7 @@
 //           >
 //             {courseByIdData?.course.isPublished ? "Unpublish" : "Publish"}
 //           </Button>
-//           <Button className="text-white bg-black hover:cursor-pointer">
+//           <Button className="text-primary-foreground bg-primary hover:cursor-pointer">
 //             Remove Course
 //           </Button>
 //         </div>
@@ -190,49 +190,49 @@
 //               <SelectTrigger className="w-[180px]">
 //                 <SelectValue placeholder="Select a category" />
 //               </SelectTrigger>
-//               <SelectContent position="popper" className="w-full bg-white">
+//               <SelectContent position="popper" className="w-full bg-card">
 //                 <SelectGroup>
 //                   <SelectLabel className="font-semibold">Category</SelectLabel>
-//                   <SelectItem className="hover:bg-gray-100" value="Next JS">
+//                   <SelectItem className="hover:bg-accent" value="Next JS">
 //                     Next JS
 //                   </SelectItem>
 //                   <SelectItem
 //                     value="Data Science"
-//                     className="hover:bg-gray-100"
+//                     className="hover:bg-accent"
 //                   >
 //                     Data Science
 //                   </SelectItem>
 //                   <SelectItem
 //                     value="Frontend Development"
-//                     className="hover:bg-gray-100"
+//                     className="hover:bg-accent"
 //                   >
 //                     Frontend Development
 //                   </SelectItem>
 //                   <SelectItem
 //                     value="Fullstack Development"
-//                     className="hover:bg-gray-100"
+//                     className="hover:bg-accent"
 //                   >
 //                     Fullstack Development
 //                   </SelectItem>
 //                   <SelectItem
 //                     value="MERN Stack Development"
-//                     className="hover:bg-gray-100"
+//                     className="hover:bg-accent"
 //                   >
 //                     MERN Stack Development
 //                   </SelectItem>
-//                   <SelectItem value="Javascript" className="hover:bg-gray-100">
+//                   <SelectItem value="Javascript" className="hover:bg-accent">
 //                     Javascript
 //                   </SelectItem>
-//                   <SelectItem value="Python" className="hover:bg-gray-100">
+//                   <SelectItem value="Python" className="hover:bg-accent">
 //                     Python
 //                   </SelectItem>
-//                   <SelectItem value="Docker" className="hover:bg-gray-100">
+//                   <SelectItem value="Docker" className="hover:bg-accent">
 //                     Docker
 //                   </SelectItem>
-//                   <SelectItem value="MongoDB" className="hover:bg-gray-100">
+//                   <SelectItem value="MongoDB" className="hover:bg-accent">
 //                     MongoDB
 //                   </SelectItem>
-//                   <SelectItem value="HTML" className="hover:bg-gray-100">
+//                   <SelectItem value="HTML" className="hover:bg-accent">
 //                     HTML
 //                   </SelectItem>
 //                 </SelectGroup>
@@ -245,16 +245,16 @@
 //               <SelectTrigger className="w-[180px]">
 //                 <SelectValue placeholder="Select course level" />
 //               </SelectTrigger>
-//               <SelectContent position="popper" className="w-full bg-white">
+//               <SelectContent position="popper" className="w-full bg-card">
 //                 <SelectGroup>
 //                   <SelectLabel className="font-semibold">Level</SelectLabel>
-//                   <SelectItem className="hover:bg-gray-100" value="Beginner">
+//                   <SelectItem className="hover:bg-accent" value="Beginner">
 //                     Beginner
 //                   </SelectItem>
-//                   <SelectItem value="Medium" className="hover:bg-gray-100">
+//                   <SelectItem value="Medium" className="hover:bg-accent">
 //                     Medium
 //                   </SelectItem>
-//                   <SelectItem value="Advance" className="hover:bg-gray-100">
+//                   <SelectItem value="Advance" className="hover:bg-accent">
 //                     Advance
 //                   </SelectItem>
 //                 </SelectGroup>
@@ -301,7 +301,7 @@
 //           <Button
 //             onClick={updateCourseHandler}
 //             disabled={isLoading}
-//             className="text-white bg-black hover:cursor-pointer ml-3"
+//             className="text-primary-foreground bg-primary hover:cursor-pointer ml-3"
 //           >
 //             {isLoading ? (
 //               <>
@@ -481,14 +481,14 @@ const CourseTab = () => {
   return (
     <>
       <Card>
-        <CardHeader className="flex flex-row justify-between">
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:justify-between">
           <div>
             <CardTitle>Basic Course Information</CardTitle>
             <CardDescription>
               Make changes to your courses here. Click 'Save' when you're done.
             </CardDescription>
           </div>
-          <div className="space-x-2">
+          <div className="flex shrink-0 flex-wrap gap-2">
             <Button
               disabled={courseByIdData?.course?.lectures?.length === 0}
               variant="outline"
@@ -505,7 +505,8 @@ const CourseTab = () => {
               type="button"
               onClick={() => setShowRemoveModal(true)}
               disabled={removeLoading}
-              className="text-white bg-black hover:cursor-pointer"
+              variant="destructive"
+              className="cursor-pointer"
             >
               {removeLoading ? (
                 <>
@@ -543,7 +544,7 @@ const CourseTab = () => {
             <Label>Description</Label>
             <RichTextEditor input={input} setInput={setInput} />
           </div>
-          <div className="py-5 flex items-center gap-5">
+          <div className="grid gap-5 py-5 sm:grid-cols-2 lg:grid-cols-3 lg:items-start">
             <div className="space-y-2">
               <Label>Category</Label>
               <CategorySelect value={input.category} onChange={selectCategory} />
@@ -554,19 +555,19 @@ const CourseTab = () => {
                 value={input.courseLevel}
                 onValueChange={selectCourseLevel}
               >
-                <SelectTrigger className="w-[180px]">
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select course level" />
                 </SelectTrigger>
-                <SelectContent position="popper" className="w-full bg-white">
+                <SelectContent position="popper" className="w-full bg-card">
                   <SelectGroup>
                     <SelectLabel className="font-semibold">Level</SelectLabel>
-                    <SelectItem className="hover:bg-gray-100" value="Beginner">
+                    <SelectItem className="hover:bg-accent" value="Beginner">
                       Beginner
                     </SelectItem>
-                    <SelectItem value="Medium" className="hover:bg-gray-100">
+                    <SelectItem value="Medium" className="hover:bg-accent">
                       Medium
                     </SelectItem>
-                    <SelectItem value="Advance" className="hover:bg-gray-100">
+                    <SelectItem value="Advance" className="hover:bg-accent">
                       Advance
                     </SelectItem>
                   </SelectGroup>
@@ -595,7 +596,7 @@ const CourseTab = () => {
               type="file"
               onChange={selectThumbnail}
               accept="image/*"
-              className="w-fit"
+              className="w-full max-w-sm cursor-pointer"
             />
             {previewThumbnail && (
               <img
@@ -617,7 +618,7 @@ const CourseTab = () => {
             <Button
               onClick={updateCourseHandler}
               disabled={isLoading}
-              className="text-white bg-black hover:cursor-pointer ml-3"
+              className="text-primary-foreground bg-primary hover:cursor-pointer ml-3"
             >
               {isLoading ? (
                 <>
@@ -634,11 +635,11 @@ const CourseTab = () => {
 
       {showRemoveModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-lg">
-            <h2 className="text-lg font-semibold text-gray-900">
+          <div className="w-full max-w-md rounded-lg bg-card p-6 shadow-lg">
+            <h2 className="text-lg font-semibold text-foreground">
               Remove Course
             </h2>
-            <p className="mt-2 text-sm text-gray-600">
+            <p className="mt-2 text-sm text-muted-foreground">
               Are you sure you want to remove this course? All lectures under
               this course will be deleted also.
             </p>
@@ -654,7 +655,7 @@ const CourseTab = () => {
               </Button>
               <Button
                 type="button"
-                className="bg-red-800 text-white hover:bg-red-900 cursor-pointer"
+                className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer"
                 disabled={removeLoading}
                 onClick={confirmRemoveCourseHandler}
               >

@@ -56,13 +56,13 @@ const ForgotPassword = () => {
                 <Input id="forgot-email" type="email" value={email}
                   onChange={(e) => setEmail(e.target.value)} placeholder="abc@gmail.com" />
               </div>
-              <Button type="submit" className="bg-black text-white hover:bg-zinc-800 cursor-pointer" disabled={isLoading}>
+              <Button type="submit" className="bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer" disabled={isLoading}>
                 {isLoading ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />Please wait</>) : "Send reset link"}
               </Button>
             </form>
           )}
           <Link to="/login"
-            className="mt-4 flex items-center justify-center gap-1 text-sm text-blue-600 hover:underline dark:text-blue-400">
+            className="mt-4 flex items-center justify-center gap-1 text-sm text-primary hover:underline">
             <ArrowLeft className="h-4 w-4" /> Back to Login
           </Link>
         </CardContent>

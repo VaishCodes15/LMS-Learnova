@@ -1,135 +1,209 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/plus-jakarta-sans";
 
-/* Tells Tailwind v4 to ONLY activate dark mode classes when the .dark class is explicitly present on <html> */
+/* dark mode is ON only when <html> has the "dark" class (set by next-themes) */
 @custom-variant dark (&:where(.dark, .dark *));
 
-
-/* @import "tw-animate-css";
-@import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
-
-@custom-variant dark (&:is(.dark *));
-
+/* ============================================================
+   LEARNOVA THEME
+   Brand: deep teal (trust, calm, learning) + amber spark (energy)
+   Change colours here once -> whole website updates.
+   ============================================================ */
 @theme inline {
-    --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
-    --color-sidebar-ring: var(--sidebar-ring);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar: var(--sidebar);
-    --color-chart-5: var(--chart-5);
-    --color-chart-4: var(--chart-4);
-    --color-chart-3: var(--chart-3);
-    --color-chart-2: var(--chart-2);
-    --color-chart-1: var(--chart-1);
-    --color-ring: var(--ring);
-    --color-input: var(--input);
-    --color-border: var(--border);
-    --color-destructive: var(--destructive);
-    --color-accent-foreground: var(--accent-foreground);
-    --color-accent: var(--accent);
-    --color-muted-foreground: var(--muted-foreground);
-    --color-muted: var(--muted);
-    --color-secondary-foreground: var(--secondary-foreground);
-    --color-secondary: var(--secondary);
-    --color-primary-foreground: var(--primary-foreground);
-    --color-primary: var(--primary);
-    --color-popover-foreground: var(--popover-foreground);
-    --color-popover: var(--popover);
-    --color-card-foreground: var(--card-foreground);
-    --color-card: var(--card);
-    --color-foreground: var(--foreground);
-    --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* brand helpers: bg-brand, text-spark, from-brand-start ... */
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-start: var(--brand-start);
+  --color-brand-end: var(--brand-end);
+  --color-spark: var(--spark);
+  --color-spark-soft: var(--spark-soft);
+  --color-ink: var(--ink);
+  --color-success: var(--success);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* ---------- LIGHT ---------- */
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+  --radius: 0.75rem;
+
+  --background: #f7faf9;
+  --foreground: #0c1d21;
+  --card: #ffffff;
+  --card-foreground: #0c1d21;
+  --popover: #ffffff;
+  --popover-foreground: #0c1d21;
+
+  --primary: #0f766e;            /* teal 700 */
+  --primary-foreground: #ffffff;
+  --secondary: #e6f4f1;
+  --secondary-foreground: #0b4f4a;
+  --muted: #eef3f2;
+  --muted-foreground: #5a6b6f;
+  --accent: #e6f4f1;
+  --accent-foreground: #0b4f4a;
+  --destructive: #dc2626;
+  --border: #e1e9e7;
+  --input: #d5dfdd;
+  --ring: #14b8a6;
+
+  --brand: #0f766e;
+  --brand-soft: #ccfbf1;
+  --brand-start: #0f766e;
+  --brand-end: #14b8a6;
+  --spark: #f59e0b;              /* amber */
+  --spark-soft: #fef3c7;
+  --ink: #0b1a1e;                /* footer / dark sections */
+  --success: #16a34a;
+
+  --chart-1: #0f766e;
+  --chart-2: #14b8a6;
+  --chart-3: #f59e0b;
+  --chart-4: #0ea5e9;
+  --chart-5: #64748b;
 }
 
+/* ---------- DARK ---------- */
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+  --background: #0a1316;
+  --foreground: #e7f0ef;
+  --card: #111d21;
+  --card-foreground: #e7f0ef;
+  --popover: #111d21;
+  --popover-foreground: #e7f0ef;
+
+  --primary: #2dd4bf;            /* teal 400 */
+  --primary-foreground: #04201d;
+  --secondary: #16282c;
+  --secondary-foreground: #c9f4ec;
+  --muted: #16252a;
+  --muted-foreground: #95a8ac;
+  --accent: #183034;
+  --accent-foreground: #c9f4ec;
+  --destructive: #f87171;
+  --border: rgb(255 255 255 / 0.08);
+  --input: rgb(255 255 255 / 0.14);
+  --ring: #2dd4bf;
+
+  --brand: #2dd4bf;
+  --brand-soft: #123a37;
+  --brand-start: #14b8a6;
+  --brand-end: #5eead4;
+  --spark: #fbbf24;
+  --spark-soft: #3a2d0c;
+  --ink: #060d0f;
+  --success: #4ade80;
+
+  --chart-1: #2dd4bf;
+  --chart-2: #5eead4;
+  --chart-3: #fbbf24;
+  --chart-4: #38bdf8;
+  --chart-5: #94a3b8;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
-    }
+  }
+  html {
+    @apply font-sans antialiased;
+    scroll-behavior: smooth;
+  }
   body {
     @apply bg-background text-foreground;
-    }
-  html {
-    @apply font-sans;
-    }
-} */
+  }
+  /* buttons / links that are clickable should show the hand cursor */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+@layer utilities {
+  /* teal gradient used by the logo, hero and highlights */
+  .bg-brand-gradient {
+    background-image: linear-gradient(135deg, var(--brand-start), var(--brand-end));
+  }
+  .text-brand-gradient {
+    background-image: linear-gradient(90deg, var(--brand-start), var(--brand-end));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  /* soft glowing background for hero sections */
+  .bg-hero-glow {
+    background-image:
+      radial-gradient(60% 60% at 15% 10%, color-mix(in oklab, var(--brand-end) 22%, transparent), transparent 70%),
+      radial-gradient(45% 50% at 90% 20%, color-mix(in oklab, var(--spark) 16%, transparent), transparent 70%);
+  }
+}
+
+/* ---------- rich text editor (course description) matches the theme ---------- */
+.learnova-editor .ql-toolbar.ql-snow,
+.learnova-editor .ql-container.ql-snow {
+  border-color: var(--input);
+}
+.learnova-editor .ql-toolbar.ql-snow {
+  border-radius: 0.75rem 0.75rem 0 0;
+  background: var(--muted);
+}
+.learnova-editor .ql-container.ql-snow {
+  border-radius: 0 0 0.75rem 0.75rem;
+  background: var(--card);
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+.learnova-editor .ql-editor {
+  min-height: 160px;
+  color: var(--foreground);
+}
+.learnova-editor .ql-editor.ql-blank::before {
+  color: var(--muted-foreground);
+  font-style: normal;
+}
+.learnova-editor .ql-snow .ql-stroke { stroke: var(--muted-foreground); }
+.learnova-editor .ql-snow .ql-fill { fill: var(--muted-foreground); }
+.learnova-editor .ql-snow .ql-picker { color: var(--muted-foreground); }
+.learnova-editor .ql-snow button:hover .ql-stroke,
+.learnova-editor .ql-snow .ql-active .ql-stroke { stroke: var(--primary); }
+.learnova-editor .ql-snow button:hover .ql-fill,
+.learnova-editor .ql-snow .ql-active .ql-fill { fill: var(--primary); }
+.learnova-editor .ql-snow .ql-picker-options {
+  background: var(--popover);
+  border-color: var(--border);
+}

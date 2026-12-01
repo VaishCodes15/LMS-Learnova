@@ -105,17 +105,17 @@ const Contact = () => {
     "w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
 
   return (
-    <div className="bg-white dark:bg-gray-950">
+    <div className="bg-card">
       {/* ---------- Hero ---------- */}
-      <section className="bg-gradient-to-r from-blue-500 to-indigo-600 dark:from-gray-800 dark:to-gray-900 px-4 py-16 text-center">
+      <section className="bg-[linear-gradient(135deg,#0b3b38,#0f766e_60%,#0d9488)] px-4 py-16 text-center">
         <div className="mx-auto max-w-2xl">
-          <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-blue-100">
+          <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-teal-100">
             Contact Us
           </p>
           <h1 className="mb-4 text-3xl font-bold text-white md:text-5xl">
             We&apos;re here to help
           </h1>
-          <p className="text-blue-100 md:text-lg">
+          <p className="text-white/85 md:text-lg">
             Questions about a course, a payment or teaching on Learnova? Send us
             a message and our team will get back to you.
           </p>
@@ -126,13 +126,13 @@ const Contact = () => {
       <section className="mx-auto -mt-8 grid max-w-6xl gap-6 px-4 pb-16 lg:grid-cols-3">
         {/* left: contact info */}
         <div className="space-y-4">
-          <div className="rounded-xl border bg-white p-5 shadow-sm dark:bg-gray-900">
-            <Mail className="mb-3 h-6 w-6 text-blue-600" />
+          <div className="rounded-xl border bg-card p-5 shadow-sm">
+            <Mail className="mb-3 h-6 w-6 text-primary" />
             <h3 className="font-semibold">Email us</h3>
             {SUPPORT_EMAIL ? (
               <a
                 href={`mailto:${SUPPORT_EMAIL}`}
-                className="break-all text-sm text-blue-600 hover:underline dark:text-blue-400"
+                className="break-all text-sm text-primary hover:underline"
               >
                 {SUPPORT_EMAIL}
               </a>
@@ -142,19 +142,19 @@ const Contact = () => {
               </p>
             )}
           </div>
-          <div className="rounded-xl border bg-white p-5 shadow-sm dark:bg-gray-900">
-            <Clock className="mb-3 h-6 w-6 text-blue-600" />
+          <div className="rounded-xl border bg-card p-5 shadow-sm">
+            <Clock className="mb-3 h-6 w-6 text-primary" />
             <h3 className="font-semibold">Response time</h3>
             <p className="text-sm text-muted-foreground">
               We usually reply within 24–48 hours, Monday to Saturday.
             </p>
           </div>
-          <div className="rounded-xl border bg-white p-5 shadow-sm dark:bg-gray-900">
-            <HelpCircle className="mb-3 h-6 w-6 text-blue-600" />
+          <div className="rounded-xl border bg-card p-5 shadow-sm">
+            <HelpCircle className="mb-3 h-6 w-6 text-primary" />
             <h3 className="font-semibold">Quick answers</h3>
             <p className="text-sm text-muted-foreground">
               Many common questions are answered in our{" "}
-              <a href="#faq" className="text-blue-600 hover:underline dark:text-blue-400">
+              <a href="#faq" className="text-primary hover:underline">
                 FAQ below
               </a>
               .
@@ -163,7 +163,7 @@ const Contact = () => {
         </div>
 
         {/* right: form */}
-        <div className="rounded-xl border bg-white p-6 shadow-sm dark:bg-gray-900 lg:col-span-2">
+        <div className="rounded-xl border bg-card p-6 shadow-sm lg:col-span-2">
           {ticketId ? (
             <div className="flex flex-col items-center gap-3 py-10 text-center">
               <CheckCircle2 className="h-14 w-14 text-green-600" />
@@ -172,7 +172,7 @@ const Contact = () => {
                 Thanks for reaching out. We have emailed a confirmation to{" "}
                 <b>{form.email}</b>. Our team will reply within 24–48 hours.
               </p>
-              <p className="rounded-md bg-gray-100 px-4 py-2 text-sm dark:bg-gray-800">
+              <p className="rounded-md bg-muted px-4 py-2 text-sm">
                 Your ticket ID: <b>{ticketId}</b>
               </p>
               <div className="mt-2 flex gap-2">
@@ -180,7 +180,7 @@ const Contact = () => {
                   Send another message
                 </Button>
                 <Link to="/">
-                  <Button className="cursor-pointer bg-black text-white hover:bg-zinc-800">
+                  <Button className="cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90">
                     Back to Home
                   </Button>
                 </Link>
@@ -236,7 +236,7 @@ const Contact = () => {
               </div>
 
               <Button type="submit" disabled={isLoading}
-                className="w-full cursor-pointer bg-black text-white hover:bg-zinc-800 sm:w-auto">
+                className="w-full cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 sm:w-auto">
                 {isLoading ? (
                   <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Sending...</>
                 ) : (
@@ -249,7 +249,7 @@ const Contact = () => {
       </section>
 
       {/* ---------- FAQ ---------- */}
-      <section id="faq" className="scroll-mt-20 bg-gray-50 px-4 py-16 dark:bg-gray-900">
+      <section id="faq" className="scroll-mt-20 bg-muted px-4 py-16">
         <div className="mx-auto max-w-3xl">
           <h2 className="mb-2 text-center text-2xl font-bold md:text-3xl">
             Frequently asked questions
@@ -260,7 +260,7 @@ const Contact = () => {
           <div className="space-y-3">
             {FAQS.map((faq) => (
               <details key={faq.q}
-                className="group rounded-lg border bg-white p-4 dark:bg-gray-950">
+                className="group rounded-lg border bg-card p-4">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
                   {faq.q}
                   <ChevronDown className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" />

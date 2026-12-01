@@ -99,17 +99,17 @@ const About = () => {
   }, [data]);
 
   return (
-    <div className="bg-white dark:bg-gray-950">
+    <div className="bg-card">
       {/* ---------- Hero ---------- */}
-      <section className="bg-gradient-to-r from-blue-500 to-indigo-600 dark:from-gray-800 dark:to-gray-900 px-4 py-20 text-center">
+      <section className="bg-[linear-gradient(135deg,#0b3b38,#0f766e_60%,#0d9488)] px-4 py-20 text-center">
         <div className="mx-auto max-w-3xl">
-          <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-blue-100">
+          <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-teal-100">
             About Learnova
           </p>
           <h1 className="mb-5 text-3xl font-bold text-white md:text-5xl">
             Learning that fits your goals
           </h1>
-          <p className="text-base text-blue-50 md:text-lg">
+          <p className="text-base text-white/85 md:text-lg">
             Learnova is an online learning platform that connects curious
             learners with passionate instructors. We make it simple to find the
             right course, learn at your own pace and share knowledge with the
@@ -120,10 +120,10 @@ const About = () => {
 
       {/* ---------- Live stats ---------- */}
       <section className="mx-auto -mt-10 max-w-5xl px-4">
-        <div className="grid grid-cols-2 gap-4 rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 rounded-2xl bg-card p-6 shadow-xl md:grid-cols-4">
           {stats.map(({ icon: Icon, label, value }) => (
             <div key={label} className="flex flex-col items-center text-center">
-              <Icon className="mb-2 h-6 w-6 text-blue-600" />
+              <Icon className="mb-2 h-6 w-6 text-primary" />
               <span className="text-2xl font-bold md:text-3xl">
                 {isLoading ? "–" : value}
               </span>
@@ -166,9 +166,9 @@ const About = () => {
           ].map(({ icon: Icon, text }) => (
             <div
               key={text}
-              className="flex flex-col items-center justify-center gap-3 rounded-xl border border-blue-100 bg-blue-50 dark:border-gray-800 p-6 text-center dark:bg-gray-900"
+              className="flex flex-col items-center justify-center gap-3 rounded-xl border border-primary/40 bg-secondary p-6 text-center"
             >
-              <Icon className="h-8 w-8 text-blue-600" />
+              <Icon className="h-8 w-8 text-primary" />
               <span className="text-sm font-medium">{text}</span>
             </div>
           ))}
@@ -176,10 +176,10 @@ const About = () => {
       </section>
 
       {/* ---------- Mission & vision ---------- */}
-      <section className="bg-gray-50 px-4 py-16 dark:bg-gray-900">
+      <section className="bg-muted px-4 py-16">
         <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-2">
-          <div className="rounded-2xl bg-white p-8 shadow-sm dark:bg-gray-950">
-            <Target className="mb-4 h-10 w-10 text-blue-600" />
+          <div className="rounded-2xl bg-card p-8 shadow-sm">
+            <Target className="mb-4 h-10 w-10 text-primary" />
             <h3 className="mb-2 text-xl font-bold">Our mission</h3>
             <p className="text-muted-foreground">
               To make quality education easy to find, fair to access and
@@ -187,8 +187,8 @@ const About = () => {
               our platform.
             </p>
           </div>
-          <div className="rounded-2xl bg-white p-8 shadow-sm dark:bg-gray-950">
-            <Eye className="mb-4 h-10 w-10 text-indigo-600" />
+          <div className="rounded-2xl bg-card p-8 shadow-sm">
+            <Eye className="mb-4 h-10 w-10 text-primary" />
             <h3 className="mb-2 text-xl font-bold">Our vision</h3>
             <p className="text-muted-foreground">
               A world where anyone can learn a new skill from a trusted
@@ -213,10 +213,10 @@ const About = () => {
           {features.map(({ icon: Icon, title, text }) => (
             <div
               key={title}
-              className="rounded-xl border border-gray-200 p-6 transition-shadow dark:border-gray-800 hover:shadow-lg"
+              className="rounded-xl border border-border p-6 transition-shadow hover:shadow-lg"
             >
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-950">
-                <Icon className="h-6 w-6 text-blue-600" />
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-secondary">
+                <Icon className="h-6 w-6 text-primary" />
               </div>
               <h3 className="mb-2 font-semibold">{title}</h3>
               <p className="text-sm text-muted-foreground">{text}</p>
@@ -226,7 +226,7 @@ const About = () => {
       </section>
 
       {/* ---------- How it works ---------- */}
-      <section className="bg-gray-50 px-4 py-16 dark:bg-gray-900">
+      <section className="bg-muted px-4 py-16">
         <div className="mx-auto max-w-6xl">
           <h2 className="mb-10 text-center text-2xl font-bold md:text-3xl">
             How Learnova works
@@ -237,18 +237,18 @@ const About = () => {
               { heading: "For instructors", steps: instructorSteps },
             ].map(({ heading, steps }) => (
               <div key={heading}>
-                <h3 className="mb-6 text-lg font-semibold text-blue-600">
+                <h3 className="mb-6 text-lg font-semibold text-primary">
                   {heading}
                 </h3>
                 <ol className="space-y-6">
                   {steps.map(({ icon: Icon, title, text }, index) => (
                     <li key={title} className="flex gap-4">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 font-bold text-white">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground">
                         {index + 1}
                       </div>
                       <div>
                         <p className="flex items-center gap-2 font-semibold">
-                          <Icon className="h-4 w-4 text-blue-600" /> {title}
+                          <Icon className="h-4 w-4 text-primary" /> {title}
                         </p>
                         <p className="text-sm text-muted-foreground">{text}</p>
                       </div>
@@ -269,8 +269,8 @@ const About = () => {
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {values.map(({ icon: Icon, title, text }) => (
             <div key={title} className="text-center">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-950">
-                <Icon className="h-7 w-7 text-indigo-600" />
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-secondary">
+                <Icon className="h-7 w-7 text-primary" />
               </div>
               <h3 className="mb-1 font-semibold">{title}</h3>
               <p className="text-sm text-muted-foreground">{text}</p>
@@ -281,17 +281,17 @@ const About = () => {
 
       {/* ---------- Call to action ---------- */}
       <section className="px-4 pb-20">
-        <div className="mx-auto max-w-5xl rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-12 text-center text-white">
+        <div className="mx-auto max-w-5xl rounded-2xl bg-[linear-gradient(135deg,#0b3b38,#0f766e_60%,#0d9488)] px-6 py-12 text-center text-white">
           <h2 className="mb-3 text-2xl font-bold md:text-3xl">
             Ready to start learning?
           </h2>
-          <p className="mx-auto mb-8 max-w-xl text-blue-100">
+          <p className="mx-auto mb-8 max-w-xl text-white/85">
             Explore our courses today, or share your knowledge by becoming an
             instructor.
           </p>
           <div className="flex flex-col justify-center gap-3 sm:flex-row">
             <Link to={user ? "/course/search?query" : "/login"}>
-              <Button className="w-full cursor-pointer bg-white text-blue-600 hover:bg-gray-100 sm:w-auto">
+              <Button className="w-full cursor-pointer bg-white text-teal-800 hover:bg-teal-50 sm:w-auto">
                 Explore courses
               </Button>
             </Link>
@@ -315,7 +315,7 @@ const About = () => {
               </Link>
             ) : null}
           </div>
-          <p className="mt-6 text-sm text-blue-100">
+          <p className="mt-6 text-sm text-white/80">
             Have a question?{" "}
             <Link to="/contact" className="font-semibold text-white underline">
               Contact our team

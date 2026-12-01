@@ -13,7 +13,7 @@ const rootReducer = combineReducers({
   [purchaseApi.reducerPath]: purchaseApi.reducer,
   [courseProgressApi.reducerPath]: courseProgressApi.reducer,
   [reviewApi.reducerPath]: reviewApi.reducer,
-    [contactApi.reducerPath]: contactApi.reducer,
+  [contactApi.reducerPath]: contactApi.reducer,
   auth: authReducer,
 });
 export default rootReducer;

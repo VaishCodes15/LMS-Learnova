@@ -17,10 +17,10 @@ const CategorySelect = ({ value, onChange }) => {
 
   return (
     <Select value={value || undefined} onValueChange={onChange}>
-      <SelectTrigger className="w-full sm:w-[260px]">
+      <SelectTrigger className="w-full">
         <SelectValue placeholder="Select a category" />
       </SelectTrigger>
-      <SelectContent position="popper" className="max-h-72 bg-white">
+      <SelectContent position="popper" className="max-h-72 bg-card">
         {isCustom && (
           <SelectGroup>
             <SelectItem value={value}>{value}</SelectItem>
@@ -29,9 +29,9 @@ const CategorySelect = ({ value, onChange }) => {
         {CATEGORY_GROUPS.map(({ group, items }, index) => (
           <SelectGroup key={group}>
             {(index > 0 || isCustom) && <SelectSeparator />}
-            <SelectLabel className="font-semibold text-gray-900">{group}</SelectLabel>
+            <SelectLabel className="font-semibold text-foreground">{group}</SelectLabel>
             {items.map((item) => (
-              <SelectItem key={item} value={item} className="hover:bg-gray-100">
+              <SelectItem key={item} value={item} className="hover:bg-accent">
                 {item}
               </SelectItem>
             ))}

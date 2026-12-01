@@ -35,7 +35,8 @@ const BuyCourseButton = ({ courseId }) => {
     <Button
       disabled={isLoading}
       onClick={purchaseCourseHandler}
-      className="cursor-pointer w-full text-white bg-black"
+      size="lg"
+      className="h-12 w-full rounded-xl text-[15px] font-semibold"
     >
       {isLoading ? (
         <>

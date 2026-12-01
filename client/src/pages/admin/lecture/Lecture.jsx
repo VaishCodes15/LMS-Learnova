@@ -3,7 +3,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 
 const iconButton =
-  "rounded p-1 text-gray-600 hover:bg-gray-200 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent dark:text-gray-300 cursor-pointer";
+  "rounded p-1 text-muted-foreground hover:bg-accent hover:text-primary disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer";
 
 const Lecture = ({ lecture, courseId, index, isFirst, isLast, onMoveUp, onMoveDown, disabled }) => {
   const navigate = useNavigate();
@@ -11,8 +11,8 @@ const Lecture = ({ lecture, courseId, index, isFirst, isLast, onMoveUp, onMoveDo
     navigate(`/admin/course/${courseId}/lecture/${lecture._id}`);
   };
   return (
-    <div className="flex items-center justify-between gap-3 bg-[#F7F9FA] dark:bg-[#1F1F1F] px-4 py-2 rounded-md my-2">
-      <h1 className="font-bold text-gray-800 dark:text-gray-100">
+    <div className="flex items-center justify-between gap-3 bg-muted px-4 py-2 rounded-md my-2">
+      <h1 className="font-bold text-foreground">
         Lecture - {index + 1} {lecture.lectureTitle}
         {!lecture.videoUrl && (
           <span className="ml-2 text-xs font-medium text-amber-600">(no video yet)</span>

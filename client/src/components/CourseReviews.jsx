@@ -140,7 +140,7 @@ const CourseReviews = ({ courseId, purchased, creatorId }) => {
               return (
                 <div key={star} className="flex items-center gap-2 text-sm">
                   <span className="w-10 shrink-0">{star} ★</span>
-                  <div className="h-2.5 flex-1 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden">
+                  <div className="h-2.5 flex-1 rounded-full bg-muted overflow-hidden">
                     <div
                       className="h-full rounded-full bg-amber-500"
                       style={{ width: `${percent}%` }}
@@ -193,7 +193,7 @@ const CourseReviews = ({ courseId, purchased, creatorId }) => {
                 <Button
                   type="submit"
                   disabled={isSaving}
-                  className="bg-black text-white hover:bg-zinc-800 cursor-pointer"
+                  className="bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
                 >
                   {isSaving ? (
                     <>
@@ -265,7 +265,7 @@ const CourseReviews = ({ courseId, purchased, creatorId }) => {
                         <p className="text-sm font-medium">
                           {review.userId?.name || "Deleted user"}
                           {isMine && (
-                            <span className="ml-2 text-xs text-blue-600 dark:text-blue-400">
+                            <span className="ml-2 text-xs text-primary">
                               (You)
                             </span>
                           )}

@@ -51,7 +51,7 @@ const ResetPassword = () => {
                   onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" className="w-full pr-10" />
                 <button type="button" onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-gray-800 cursor-pointer">
+                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground cursor-pointer">
                   {showPassword ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                 </button>
               </div>
@@ -61,13 +61,13 @@ const ResetPassword = () => {
               <Input id="confirm-password" type={showPassword ? "text" : "password"} value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Re-enter password" />
             </div>
-            <Button type="submit" className="bg-black text-white hover:bg-zinc-800 cursor-pointer" disabled={isLoading}>
+            <Button type="submit" className="bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer" disabled={isLoading}>
               {isLoading ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />Please wait</>) : "Reset password"}
             </Button>
           </form>
           <p className="mt-4 text-center text-sm text-muted-foreground">
             Link expired?{" "}
-            <Link to="/forgot-password" className="text-blue-600 hover:underline dark:text-blue-400">
+            <Link to="/forgot-password" className="text-primary hover:underline">
               Request a new one
             </Link>
           </p>

@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Loader2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import Course from "./Course";
+import { Link } from "react-router-dom";
 import ChangePasswordDialog from "@/components/ChangePasswordDialog";
 import {
   useLoadUserQuery,
@@ -71,7 +72,8 @@ const Profile = () => {
     refetch();
   }, [refetch]);
 
-  if (isLoading) return <h1>Profile Loading...</h1>;
+  if (isLoading)
+    return <div className="mx-auto mt-10 h-64 max-w-5xl animate-pulse rounded-3xl bg-muted px-4" />;
 
   const user = data && data.user;
   const publishedEnrolledCourses = (user?.enrolledCourses || []).filter(
@@ -79,49 +81,34 @@ const Profile = () => {
   );
 
   return (
-    <div className="my-10 max-w-4xl mx-auto px-4">
-      <h1 className="font-bold text-2xl text-center md:text-left">PROFILE</h1>
-      <div className="flex flex-col md:flex-row items-center md:items-start gap-8 my-5">
-        <div className="flex flex-col items-center">
-          <Avatar className="h-24 w-24 md:h-32 md:w-32 mb-4">
-            <AvatarImage
-              src={
-                user?.photoUrl ||
-                "https://static.vecteezy.com/system/resources/thumbnails/022/014/184/small/user-icon-member-login-isolated-vector.jpg"
-              }
-              alt="@shadcn"
-            />
-            <AvatarFallback>CN</AvatarFallback>
+    <div className="mx-auto max-w-5xl px-4 py-10 md:px-6">
+      <h1 className="mb-6 text-3xl font-extrabold tracking-tight">My profile</h1>
+      <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+        {/* banner */}
+        <div className="h-28 bg-brand-gradient sm:h-36" />
+        <div className="flex flex-col items-center gap-5 px-6 pb-6 sm:flex-row sm:items-end">
+          <Avatar className="-mt-14 size-28 ring-4 ring-card sm:-mt-16 sm:size-32">
+            <AvatarImage src={user?.photoUrl || undefined} alt={user?.name} className="object-cover" />
+            <AvatarFallback className="bg-secondary text-3xl font-extrabold text-primary">
+              {user?.name?.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase()}
+            </AvatarFallback>
           </Avatar>
-        </div>
-        <div>
-          <div className="mb-2">
-            <h1 className="font-semibold text-gray-900 dark:text-gray-100">
-              Name:
-              <span className="font-normal text-gray-700 dark:text-gray-300 ml-2">
-                {user.name}
+          <div className="min-w-0 flex-1 text-center sm:pb-1 sm:text-left">
+            <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+              <h2 className="truncate text-2xl font-extrabold">{user?.name}</h2>
+              <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-bold capitalize text-secondary-foreground">
+                {user?.role}
               </span>
-            </h1>
+            </div>
+            <p className="mt-1 truncate text-muted-foreground">{user?.email}</p>
+            {user?.createdAt && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Member since{" "}
+                {new Date(user.createdAt).toLocaleDateString("en-IN", { month: "long", year: "numeric" })}
+              </p>
+            )}
           </div>
-
-          <div className="mb-2">
-            <h1 className="font-semibold text-gray-900 dark:text-gray-100">
-              Email:
-              <span className="font-normal text-gray-700 dark:text-gray-300 ml-2">
-                {user.email}
-              </span>
-            </h1>
-          </div>
-
-          <div className="mb-2">
-            <h1 className="font-semibold text-gray-900 dark:text-gray-100">
-              Role:
-              <span className="font-normal text-gray-700 dark:text-gray-300 ml-2">
-                {user.role.toUpperCase()}
-              </span>
-            </h1>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:pb-1">
           <Dialog
             open={open}
             onOpenChange={(isOpen) => {
@@ -132,14 +119,11 @@ const Profile = () => {
             }}
           >
             <DialogTrigger asChild>
-              <Button
-                size="sm"
-                className="mt-2 cursor-pointer bg-black text-white"
-              >
+              <Button size="lg" className="rounded-xl font-semibold">
                 Edit Profile
               </Button>
             </DialogTrigger>
-            <DialogContent className="text-black bg-white">
+            <DialogContent>
               <DialogHeader>
                 <DialogTitle>Edit Profile</DialogTitle>
                 <DialogDescription>
@@ -172,7 +156,7 @@ const Profile = () => {
                 <Button
                   disabled={updateUserLoading}
                   onClick={updateUserHandler}
-                  className="cursor-pointer text-white bg-black"
+                  className="cursor-pointer text-primary-foreground bg-primary"
                 >
                   {updateUserLoading ? (
                     <>
@@ -191,11 +175,18 @@ const Profile = () => {
           </div>
         </div>
       </div>
-      <div>
-        <h1 className="font-medium text-lg">Courses you're enrolled in</h1>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 my-5">
+      <div className="mt-10">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="text-xl font-bold">Enrolled courses ({publishedEnrolledCourses.length})</h2>
+          <Link to="/my-learning" className="text-sm font-semibold text-primary hover:underline">
+            Go to My Learning
+          </Link>
+        </div>
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {publishedEnrolledCourses.length === 0 ? (
-            <h1>You haven't enrolled yet</h1>
+            <p className="col-span-full rounded-2xl border border-dashed border-border py-10 text-center text-muted-foreground">
+              You haven't enrolled in any course yet.
+            </p>
           ) : (
             publishedEnrolledCourses.map((course) => (
               <Course course={course} key={course._id} />

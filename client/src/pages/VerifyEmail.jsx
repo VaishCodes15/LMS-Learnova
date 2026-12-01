@@ -13,7 +13,7 @@ const VerifyEmail = () => {
       <Card className="w-full max-w-md text-center">
         <CardHeader>
           <div className="flex justify-center mb-2">
-            {isLoading && <Loader2 className="h-12 w-12 animate-spin text-gray-500" />}
+            {isLoading && <Loader2 className="h-12 w-12 animate-spin text-muted-foreground" />}
             {isSuccess && <CheckCircle2 className="h-12 w-12 text-green-600" />}
             {error && <XCircle className="h-12 w-12 text-red-600" />}
           </div>
@@ -30,7 +30,7 @@ const VerifyEmail = () => {
         {!isLoading && (
           <CardContent>
             <Link to="/login">
-              <Button className="bg-black text-white hover:bg-zinc-800 cursor-pointer">
+              <Button className="bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer">
                 {isSuccess ? "Go to Login" : "Back to Login"}
               </Button>
             </Link>

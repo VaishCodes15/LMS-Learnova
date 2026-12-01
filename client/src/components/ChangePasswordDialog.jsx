@@ -65,11 +65,11 @@ const ChangePasswordDialog = () => {
       }}
     >
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline" className="mt-2 cursor-pointer">
+        <Button size="lg" variant="outline" className="rounded-xl font-semibold">
           Change Password
         </Button>
       </DialogTrigger>
-      <DialogContent className="bg-white text-black">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Change password</DialogTitle>
           <DialogDescription>
@@ -95,14 +95,14 @@ const ChangePasswordDialog = () => {
           <button
             type="button"
             onClick={() => setShowPasswords((prev) => !prev)}
-            className="flex w-fit items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900 cursor-pointer"
+            className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground cursor-pointer"
           >
             {showPasswords ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             {showPasswords ? "Hide passwords" : "Show passwords"}
           </button>
           <DialogFooter>
             <Button type="submit" disabled={isLoading}
-              className="bg-black text-white hover:bg-zinc-800 cursor-pointer">
+              className="bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer">
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Please wait

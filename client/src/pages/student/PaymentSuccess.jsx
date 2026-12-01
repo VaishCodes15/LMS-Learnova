@@ -55,7 +55,7 @@ const PaymentSuccess = () => {
       <Card className="w-full max-w-md text-center">
         <CardHeader>
           <div className="flex justify-center mb-2">
-            {status === "verifying" && <Loader2 className="h-12 w-12 animate-spin text-gray-500" />}
+            {status === "verifying" && <Loader2 className="h-12 w-12 animate-spin text-muted-foreground" />}
             {status === "success" && <CheckCircle2 className="h-12 w-12 text-green-600" />}
             {status === "failed" && <XCircle className="h-12 w-12 text-red-600" />}
           </div>
@@ -78,7 +78,7 @@ const PaymentSuccess = () => {
               </Link>
             )}
             <Link to="/">
-              <Button className="bg-black text-white hover:bg-zinc-800 cursor-pointer">Go to Home</Button>
+              <Button className="bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer">Go to Home</Button>
             </Link>
           </CardContent>
         )}

@@ -1,98 +1,67 @@
-// import { Skeleton } from "@/components/ui/skeleton";
-// import React from "react";
-// import Course from "./Course";
-
-// const Courses = () => {
-//   const isLoading = true;
-//   return (
-//     <div className="bg-gray-50">
-//       <div className="max-w-7xl mx-auto p-6">
-//         <h2 className="font-bold text-3xl text-center mb-10">Our Courses</h2>
-//         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-//           {isLoading ? (
-//             Array.from({ length: 8 }).map((_, index) => (
-//               <CourseSkeleton key={index} />
-//             ))
-//           ) : (
-//             <Course />
-//           )}
-//         </div>
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default Courses;
-
-// const CourseSkeleton = () => {
-//   return (
-//     <div className="bg-white shadow-md hover:shadow-lg transition-shadow rounded-lg overflow-hidden">
-//       <Skeleton className="w-full h-36" />
-//       <div className="px-5 py-4 space-y-3">
-//         <Skeleton className="h-6 w-3/4" />
-//         <div className="flex items-center justify-between">
-//           <div className="flex items-center gap-3">
-//             <Skeleton className="h-6 w-6 rounded-full" />
-//             <Skeleton className="h-4 w-20" />
-//           </div>
-//           <Skeleton className="h-4 w-16" />
-//         </div>
-//         <Skeleton className="h-4 w-1/4" />
-//       </div>
-//     </div>
-//   );
-// };
-
-
+import { Link } from "react-router-dom";
+import { ArrowRight, BookOpen } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import React from "react";
+import { Button } from "@/components/ui/button";
 import Course from "./Course";
 import { useGetPublishedCourseQuery } from "@/features/api/courseApi";
 
-
 const Courses = () => {
-  const {data,isLoading,isError} = useGetPublishedCourseQuery();
-  
-  if(isError) return <h1>Some error occured while fetching courses...</h1>
+  const { data, isLoading, isError } = useGetPublishedCourseQuery();
+  const courses = data?.courses || [];
 
   return (
-    <div className="bg-gray-50 py-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h2 className="font-bold text-3xl text-center mb-10 text-gray-800">Our Courses</h2>
-        
-        {/* Grid layout adjusted to match standard 3 or 4 columns cleanly */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {isLoading ? (
-            Array.from({ length: 8 }).map((_, index) => (
-              <CourseSkeleton key={index} />
-            ))
-          ) : (
-           data?.courses&&data.courses.map((course, index)=><Course key={index} course={course}/>)
-          )}
+    <section className="py-14 sm:py-16">
+      <div className="mx-auto max-w-7xl px-4 md:px-6">
+        <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p className="text-sm font-bold uppercase tracking-wider text-primary">Explore</p>
+            <h2 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">Our courses</h2>
+            <p className="mt-2 text-muted-foreground">
+              Hand-picked courses to help you build real, job-ready skills.
+            </p>
+          </div>
+          <Button asChild variant="outline" size="lg" className="w-fit rounded-xl px-4 font-semibold">
+            <Link to="/course/search?query=">
+              View all courses <ArrowRight />
+            </Link>
+          </Button>
         </div>
+
+        {isError ? (
+          <div className="rounded-2xl border border-dashed border-border p-10 text-center text-muted-foreground">
+            Could not load courses right now. Please try again later.
+          </div>
+        ) : !isLoading && courses.length === 0 ? (
+          <div className="flex flex-col items-center rounded-2xl border border-dashed border-border p-12 text-center">
+            <BookOpen className="size-10 text-muted-foreground" />
+            <p className="mt-3 font-semibold">No courses published yet</p>
+            <p className="text-sm text-muted-foreground">New courses are coming soon. Check back later!</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {isLoading
+              ? Array.from({ length: 8 }).map((_, index) => <CourseSkeleton key={index} />)
+              : courses.map((course) => <Course key={course._id} course={course} />)}
+          </div>
+        )}
       </div>
-    </div>
+    </section>
   );
 };
 
 export default Courses;
 
-const CourseSkeleton = () => {
-  return (
-    <div className="bg-white shadow-md hover:shadow-lg transition-shadow rounded-lg overflow-hidden border border-gray-100">
-      {/* Explicit gray background added so skeleton placeholder blocks are clearly visible */}
-      <Skeleton className="w-full h-36 bg-gray-200" />
-      <div className="px-5 py-4 space-y-3">
-        <Skeleton className="h-6 w-3/4 bg-gray-200" />
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Skeleton className="h-6 w-6 rounded-full bg-gray-200" />
-            <Skeleton className="h-4 w-20 bg-gray-200" />
-          </div>
-          <Skeleton className="h-4 w-16 bg-gray-200" />
-        </div>
-        <Skeleton className="h-4 w-1/4 bg-gray-200" />
+export const CourseSkeleton = () => (
+  <div className="overflow-hidden rounded-2xl border border-border bg-card">
+    <Skeleton className="aspect-video w-full rounded-none bg-muted" />
+    <div className="space-y-3 p-4">
+      <Skeleton className="h-4 w-24 bg-muted" />
+      <Skeleton className="h-5 w-4/5 bg-muted" />
+      <div className="flex items-center gap-2">
+        <Skeleton className="size-6 rounded-full bg-muted" />
+        <Skeleton className="h-4 w-24 bg-muted" />
       </div>
+      <Skeleton className="h-5 w-16 bg-muted" />
     </div>
-  );
-};
+  </div>
+);

@@ -93,13 +93,13 @@ const CreateLecture = () => {
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
-              className="hover:cursor-pointer hover:bg-gray-100"
+              className="hover:cursor-pointer hover:bg-accent"
               onClick={() => navigate(`/admin/course/${courseId}`)}
             >
               Back to course
             </Button>
             <Button
-              className="text-white bg-black hover:bg-gray-900 hover:cursor-pointer"
+              className="text-primary-foreground bg-primary hover:bg-primary/90 hover:cursor-pointer"
               disabled={isLoading}
               onClick={createLectureHandler}
             >

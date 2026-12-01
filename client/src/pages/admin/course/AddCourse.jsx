@@ -1,15 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useCreateCourseMutation } from "@/features/api/courseApi";
 import CategorySelect from "@/components/CategorySelect";
 import { Loader2 } from "lucide-react";
@@ -66,13 +57,13 @@ const AddCourse = () => {
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
-              className="hover:cursor-pointer hover:bg-gray-100"
+              className="hover:cursor-pointer hover:bg-accent"
               onClick={() => navigate("/admin/course")}
             >
               Back
             </Button>
             <Button
-              className="text-white bg-black hover:bg-gray-900 hover:cursor-pointer"
+              className="text-primary-foreground bg-primary hover:bg-primary/90 hover:cursor-pointer"
               disabled={isLoading}
               onClick={createCourseHandler}
             >

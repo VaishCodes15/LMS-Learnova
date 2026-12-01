@@ -1,13 +1,5 @@
 import BuyCourseButton from "@/components/BuyCourseButton";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import {
   useEnrollFreeCourseMutation,
@@ -16,7 +8,19 @@ import {
 import { authApi } from "@/features/api/authApi";
 import { useDispatch } from "react-redux";
 import { toast } from "sonner";
-import { BadgeInfo, Lock, PlayCircle } from "lucide-react";
+import {
+  BarChart3,
+  CalendarDays,
+  CheckCircle2,
+  ChevronRight,
+  Infinity as InfinityIcon,
+  ListVideo,
+  Lock,
+  PlayCircle,
+  Users,
+} from "lucide-react";
+import { Link } from "react-router-dom";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import React from "react";
 import ReactPlayerImport from "react-player";
 import { useNavigate, useParams } from "react-router-dom";
@@ -40,7 +44,13 @@ const CourseDetail = () => {
   const [enrollFreeCourse, { isLoading: isEnrolling }] =
     useEnrollFreeCourseMutation();
 
-  if (isLoading) return <h1>Loading...</h1>;
+  if (isLoading)
+    return (
+      <div className="mx-auto max-w-7xl space-y-4 px-4 py-10 md:px-6">
+        <div className="h-48 animate-pulse rounded-3xl bg-muted" />
+        <div className="h-64 animate-pulse rounded-3xl bg-muted" />
+      </div>
+    );
   if (isError)
     return (
       <div className="py-24 text-center">
@@ -89,141 +99,186 @@ const CourseDetail = () => {
     ? previewLecture.videoUrl.replace(/^http:\/\//i, "https://")
     : "";
 
-  return (
-    <div className="space-y-5">
-      <div className="bg-[#2D2F31] text-white">
-        <div className="max-w-7xl mx-auto py-8 px-4 md:px-8 flex flex-col gap-2">
-          <h1 className="font-bold text-2xl md:text-3xl">
-            {course?.courseTitle}
-          </h1>
-          <p className="text-base md:text-lg">
-            {course?.subTitle || "Course Subtitle"}
-          </p>
-          <a href="#reviews" className="flex items-center gap-2 text-sm w-fit">
-            <span className="font-bold text-amber-400">
-              {(course?.averageRating || 0).toFixed(1)}
-            </span>
-            <StarDisplay rating={course?.averageRating || 0} size={16} />
-            <span className="text-[#C0C4FC] underline">
-              ({course?.totalReviews || 0}{" "}
-              {course?.totalReviews === 1 ? "rating" : "ratings"})
-            </span>
-          </a>
-          <p>
-            Created By{" "}
-            <span className="text-[#C0C4FC] underline italic">
-              {course?.creator.name}
-            </span>
-          </p>
-          <div className="flex item-center gap-2 text-sm">
-            <BadgeInfo size={16} />
-            <p>Last updated on : {course?.createdAt.split("T")[0]}</p>
-          </div>
-          <p>Students enrolled : {course?.enrolledCount ?? 0}</p>
-        </div>
-      </div>
+  const updatedOn = new Date(course?.updatedAt || course?.createdAt).toLocaleDateString("en-IN", {
+    month: "long",
+    year: "numeric",
+  });
+  const hasRating = (course?.totalReviews || 0) > 0;
 
-      <div className="max-w-7xl mx-auto my-5 px-4 md:px-8 flex flex-col lg:flex-row justify-between gap-10">
-        <div className="w-full lg:w-1/2 space-y-5">
-          <h1 className="font-bold text-xl md:text-2xl">Description</h1>
-          <p
-            className="text-sm"
-            dangerouslySetInnerHTML={{ __html: course.description }}
-          />
-          <Card>
-            <CardHeader>
-              <CardTitle>Course Content</CardTitle>
-              <CardDescription>{lectures.length} Lectures</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
+  // the purchase / continue box (used in the sidebar)
+  const actionButton = hasAccess ? (
+    <Button
+      onClick={handleContinueCourse}
+      disabled={isEnrolling}
+      size="lg"
+      className="h-12 w-full rounded-xl text-[15px] font-semibold"
+    >
+      {isEnrolling ? "Please wait..." : isCreator ? "Preview your course" : purchased || enrolled ? "Continue course" : "Start course"}
+    </Button>
+  ) : (
+    <BuyCourseButton courseId={courseId} />
+  );
+
+  return (
+    <div className="pb-10">
+      {/* ---------- header ---------- */}
+      <section className="relative overflow-hidden bg-ink text-white">
+        <div aria-hidden className="absolute -right-24 -top-24 size-96 rounded-full bg-teal-500/20 blur-3xl" />
+        <div className="relative mx-auto max-w-7xl px-4 py-10 md:px-6 lg:py-14">
+          <div className="lg:max-w-[62%]">
+            <nav className="mb-4 flex flex-wrap items-center gap-1 text-sm text-teal-200/80">
+              <Link to="/" className="hover:text-white">Home</Link>
+              <ChevronRight className="size-4" />
+              <Link to={`/course/search?query=${encodeURIComponent(course?.category || "")}`} className="hover:text-white">
+                {course?.category}
+              </Link>
+            </nav>
+            <h1 className="text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">
+              {course?.courseTitle}
+            </h1>
+            {course?.subTitle && (
+              <p className="mt-3 text-base text-slate-300 md:text-lg">{course.subTitle}</p>
+            )}
+
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
+              {hasRating ? (
+                <a href="#reviews" className="flex items-center gap-2">
+                  <span className="font-bold text-amber-300">
+                    {(course?.averageRating || 0).toFixed(1)}
+                  </span>
+                  <StarDisplay rating={course?.averageRating || 0} size={16} />
+                  <span className="text-teal-200 underline-offset-4 hover:underline">
+                    ({course?.totalReviews} {course?.totalReviews === 1 ? "rating" : "ratings"})
+                  </span>
+                </a>
+              ) : (
+                <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold">New course</span>
+              )}
+              <span className="flex items-center gap-1.5 text-slate-300">
+                <Users className="size-4" /> {course?.enrolledCount ?? 0} students
+              </span>
+              {course?.courseLevel && (
+                <span className="flex items-center gap-1.5 text-slate-300">
+                  <BarChart3 className="size-4" /> {course.courseLevel}
+                </span>
+              )}
+              <span className="flex items-center gap-1.5 text-slate-300">
+                <CalendarDays className="size-4" /> Updated {updatedOn}
+              </span>
+            </div>
+
+            <div className="mt-5 flex items-center gap-3">
+              <Avatar className="size-10 ring-2 ring-white/20">
+                <AvatarImage src={course?.creator?.photoUrl || undefined} alt={course?.creator?.name} />
+                <AvatarFallback className="bg-teal-600 font-bold text-white">
+                  {course?.creator?.name?.charAt(0)?.toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <div className="text-sm">
+                <p className="text-slate-400">Created by</p>
+                <p className="font-semibold text-white">{course?.creator?.name}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 md:px-6 lg:grid-cols-[1fr_380px] lg:gap-10">
+        {/* ---------- sidebar card (shows first on mobile) ---------- */}
+        <aside className="lg:order-2 lg:-mt-64">
+          <div className="sticky top-20 overflow-hidden rounded-3xl border border-border bg-card shadow-xl shadow-teal-950/5">
+            <div className="aspect-video w-full overflow-hidden bg-ink">
+              {previewVideoUrl && typeof PlayerComponent === "function" ? (
+                <PlayerComponent width="100%" height="100%" url={previewVideoUrl} controls={true} />
+              ) : previewVideoUrl ? (
+                <video src={previewVideoUrl} controls className="size-full object-contain" />
+              ) : course?.courseThumbnail ? (
+                <img src={course.courseThumbnail} alt={course.courseTitle} className="size-full object-cover" />
+              ) : (
+                <div className="grid size-full place-items-center text-sm text-slate-400">No preview available</div>
+              )}
+            </div>
+            <div className="space-y-4 p-5">
+              {previewLecture && (
+                <p className="text-xs font-medium text-muted-foreground">
+                  Free preview: <span className="text-foreground">{previewLecture.lectureTitle}</span>
+                </p>
+              )}
+              <div className="flex items-baseline gap-2">
+                {isFree ? (
+                  <span className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">Free</span>
+                ) : (
+                  <span className="text-3xl font-extrabold">
+                    ₹{Number(course?.coursePrice || 0).toLocaleString("en-IN")}
+                  </span>
+                )}
+                {(purchased || enrolled) && (
+                  <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-secondary-foreground">
+                    Enrolled
+                  </span>
+                )}
+              </div>
+              {actionButton}
+              {isFree && !purchased && !enrolled && (
+                <p className="text-center text-sm font-medium text-emerald-600 dark:text-emerald-400">
+                  Free course · no payment needed
+                </p>
+              )}
+              <Separator />
+              <ul className="space-y-2.5 text-sm text-muted-foreground">
+                <li className="flex items-center gap-2.5"><ListVideo className="size-4 text-primary" /> {lectures.length} video lectures</li>
+                <li className="flex items-center gap-2.5"><InfinityIcon className="size-4 text-primary" /> Full lifetime access</li>
+                <li className="flex items-center gap-2.5"><CheckCircle2 className="size-4 text-primary" /> Track your progress</li>
+              </ul>
+            </div>
+          </div>
+        </aside>
+
+        {/* ---------- main content ---------- */}
+        <div className="min-w-0 space-y-8 lg:order-1 lg:pt-10">
+          <section>
+            <h2 className="mb-3 text-2xl font-extrabold tracking-tight">About this course</h2>
+            <div
+              className="prose-sm max-w-none space-y-3 text-[15px] leading-relaxed text-foreground/85 [&_a]:text-primary [&_li]:ml-5 [&_ol]:list-decimal [&_ul]:list-disc"
+              dangerouslySetInnerHTML={{ __html: course.description || "<p>No description yet.</p>" }}
+            />
+          </section>
+
+          <section className="overflow-hidden rounded-3xl border border-border bg-card">
+            <div className="flex items-center justify-between border-b border-border px-5 py-4">
+              <h2 className="text-lg font-bold">Course content</h2>
+              <span className="text-sm text-muted-foreground">{lectures.length} lectures</span>
+            </div>
+            <ol className="divide-y divide-border">
               {lectures.map((lecture, idx) => {
-                const isUnlocked =
-                  Boolean(hasAccess) || Boolean(lecture?.isPreviewFree);
+                const isUnlocked = Boolean(hasAccess) || Boolean(lecture?.isPreviewFree);
                 return (
-                  <div
-                    key={lecture?._id || idx}
-                    className="flex items-center gap-3 text-sm"
-                  >
-                    <span>
-                      {isUnlocked ? (
-                        <PlayCircle size={14} />
-                      ) : (
-                        <Lock size={14} />
-                      )}
+                  <li key={lecture?._id || idx} className="flex items-center gap-3 px-5 py-3.5 text-sm">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
+                      {idx + 1}
                     </span>
-                    <p>{lecture.lectureTitle}</p>
-                  </div>
+                    <span className="min-w-0 flex-1 truncate font-medium">{lecture.lectureTitle}</span>
+                    {!hasAccess && lecture?.isPreviewFree && (
+                      <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground">
+                        Preview
+                      </span>
+                    )}
+                    {isUnlocked ? (
+                      <PlayCircle className="size-5 shrink-0 text-primary" />
+                    ) : (
+                      <Lock className="size-4 shrink-0 text-muted-foreground" />
+                    )}
+                  </li>
                 );
               })}
-            </CardContent>
-          </Card>
+            </ol>
+          </section>
+
           <CourseReviews
             courseId={courseId}
             purchased={purchased || enrolled}
             creatorId={course?.creator?._id}
           />
-        </div>
-
-        <div className="w-full lg:w-1/3">
-          <Card>
-            <CardContent className="p-4 flex flex-col">
-              <div className="w-full aspect-video mb-4 rounded-lg overflow-hidden bg-slate-900">
-                {previewVideoUrl && typeof PlayerComponent === "function" ? (
-                  <PlayerComponent
-                    width="100%"
-                    height="100%"
-                    url={previewVideoUrl}
-                    controls={true}
-                  />
-                ) : previewVideoUrl ? (
-                  <video
-                    src={previewVideoUrl}
-                    controls
-                    className="w-full h-full object-contain"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-white text-sm">
-                    No video available.
-                  </div>
-                )}
-              </div>
-
-              <h1>{previewLecture?.lectureTitle || "No Preview Lecture"}</h1>
-              <Separator className="my-2" />
-              {isFree ? (
-                <h1 className="text-lg md:text-xl font-semibold text-green-600">
-                  Free
-                </h1>
-              ) : (
-                <h1 className="text-lg md:text-xl font-semibold">
-                  ₹{course?.coursePrice}
-                </h1>
-              )}
-            </CardContent>
-
-            <CardFooter className="flex flex-col items-center gap-2 p-4">
-              {hasAccess ? (
-                <Button
-                  onClick={handleContinueCourse}
-                  disabled={isEnrolling}
-                  className="text-white bg-black w-full cursor-pointer"
-                >
-                  {isEnrolling
-                    ? "Please wait..."
-                    : isCreator
-                      ? "Preview your course"
-                      : "Continue course"}
-                </Button>
-              ) : (
-                <BuyCourseButton courseId={courseId} />
-              )}
-              {isFree && (
-                <p className="text-sm font-medium text-green-600">
-                  Free course
-                </p>
-              )}
-            </CardFooter>
-          </Card>
         </div>
       </div>
     </div>

@@ -11,14 +11,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import {
   useLoginUserMutation,
   useRegisterUserMutation,
   useResendVerificationMutation,
 } from "@/features/api/authApi";
-import { Eye, EyeOff, Loader2, MailWarning } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff, Loader2, MailWarning } from "lucide-react";
+import Logo from "@/components/Logo";
 import { toast } from "sonner";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -31,6 +32,11 @@ const Login = () => {
   });
 
   const [activeTab, setActiveTab] = useState("login");
+  const routeLocation = useLocation();
+  // navbar "Sign up" button opens the signup tab directly
+  useEffect(() => {
+    if (routeLocation.state?.tab === "signup") setActiveTab("signup");
+  }, [routeLocation.state]);
 
   const [loginInput, setLoginInput] = useState({ email: "", password: "" });
 
@@ -112,8 +118,45 @@ const Login = () => {
   };
 
   return (
-    <div className="flex w-full items-center justify-center mt-10">
-      <div className="w-full max-w-md">
+    <div className="mx-auto grid min-h-[calc(100vh-4rem)] w-full max-w-6xl items-center gap-10 px-4 py-10 md:px-6 lg:grid-cols-2">
+      {/* brand panel (desktop) */}
+      <div className="relative hidden h-full max-h-[640px] overflow-hidden rounded-3xl bg-brand-gradient p-10 text-white shadow-xl lg:flex lg:flex-col lg:justify-between">
+        <div aria-hidden className="absolute -right-16 -top-16 size-64 rounded-full bg-white/10 blur-2xl" />
+        <div aria-hidden className="absolute -bottom-20 -left-10 size-72 rounded-full bg-amber-300/20 blur-3xl" />
+        <div className="relative">
+          <Logo size={40} onDark mono />
+        </div>
+        <div className="relative space-y-5">
+          <h2 className="text-4xl font-extrabold leading-tight tracking-tight">
+            Your learning journey starts here.
+          </h2>
+          <ul className="space-y-3 text-white/90">
+            {[
+              "Learn from expert instructors",
+              "Resume any lecture where you left off",
+              "Free and paid courses, secure payments",
+              "Rate courses and help others choose",
+            ].map((point) => (
+              <li key={point} className="flex items-center gap-3">
+                <CheckCircle2 className="size-5 shrink-0 text-amber-300" /> {point}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="relative text-sm text-white/70">© {new Date().getFullYear()} Learnova</p>
+      </div>
+
+      <div className="mx-auto w-full max-w-md">
+        <div className="mb-6 text-center lg:text-left">
+          <h1 className="text-3xl font-extrabold tracking-tight">
+            {activeTab === "signup" ? "Create your account" : "Welcome back"}
+          </h1>
+          <p className="mt-1.5 text-muted-foreground">
+            {activeTab === "signup"
+              ? "Join Learnova and start learning today."
+              : "Log in to continue learning."}
+          </p>
+        </div>
         <Tabs
           defaultValue="login"
           className="flex w-full flex-col gap-3"
@@ -121,31 +164,25 @@ const Login = () => {
           onValueChange={setActiveTab}
         >
           {/* TabsList with light gray background and dark gray text for inactive items */}
-          <TabsList className="grid h-11 w-full grid-cols-2 bg-slate-100 p-1 text-slate-600">
+          <TabsList className="grid h-11 w-full grid-cols-2 bg-muted p-1 text-muted-foreground">
             <TabsTrigger
               value="signup"
-              className="rounded-md font-medium transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm"
+              className="rounded-md font-medium transition-all data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm"
             >
               Signup
             </TabsTrigger>
             <TabsTrigger
               value="login"
-              className="rounded-md font-medium transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm"
+              className="rounded-md font-medium transition-all data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm"
             >
               Login
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="signup" className="mt-0 w-full">
-            <Card className="w-full">
-              <CardHeader className="pb-4">
-                <CardTitle>Signup</CardTitle>
-                <CardDescription>
-                  Create a new account and click signup when you're done.
-                </CardDescription>
-              </CardHeader>
+            <Card className="w-full rounded-2xl p-2 shadow-sm">
 
-              <CardContent className="flex flex-col gap-3">
+              <CardContent className="flex flex-col gap-4 pt-2">
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="signup-name">Name</Label>
                   <Input
@@ -193,7 +230,7 @@ const Login = () => {
                       aria-label={
                         showSignupPassword ? "Hide password" : "Show password"
                       }
-                      className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-gray-800 cursor-pointer"
+                      className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground cursor-pointer"
                     >
                       {showSignupPassword ? (
                         <Eye className="h-4 w-4" />
@@ -220,7 +257,7 @@ const Login = () => {
 
                 <div className="pt-1">
                   <Button
-                    className="bg-black text-white hover:bg-zinc-800 hover:cursor-pointer"
+                    className="h-11 w-full rounded-xl text-[15px] font-semibold"
                     disabled={registerIsLoading}
                     onClick={() => handleRegistration("signup")}
                   >
@@ -239,15 +276,9 @@ const Login = () => {
           </TabsContent>
 
           <TabsContent value="login" className="mt-0 w-full">
-            <Card className="w-full">
-              <CardHeader className="pb-4">
-                <CardTitle>Login</CardTitle>
-                <CardDescription>
-                  Welcome back! Enter your details to log in.
-                </CardDescription>
-              </CardHeader>
+            <Card className="w-full rounded-2xl p-2 shadow-sm">
 
-              <CardContent className="flex flex-col gap-3">
+              <CardContent className="flex flex-col gap-4 pt-2">
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="login-email">Email</Label>
                   <Input
@@ -267,7 +298,7 @@ const Login = () => {
                     <Label htmlFor="login-password">Password</Label>
                     <Link
                       to="/forgot-password"
-                      className="text-sm text-blue-600 hover:underline dark:text-blue-400"
+                      className="text-sm text-primary hover:underline"
                     >
                       Forgot password?
                     </Link>
@@ -288,7 +319,7 @@ const Login = () => {
                       aria-label={
                         showLoginPassword ? "Hide password" : "Show password"
                       }
-                      className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-gray-800 cursor-pointer"
+                      className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground cursor-pointer"
                     >
                       {showLoginPassword ? (
                         <Eye className="h-4 w-4" />
@@ -328,7 +359,7 @@ const Login = () => {
                 )}
                 <div className="pt-1">
                   <Button
-                    className="bg-black text-white hover:bg-zinc-800 hover:cursor-pointer"
+                    className="h-11 w-full rounded-xl text-[15px] font-semibold"
                     disabled={loginIsLoading}
                     onClick={() => handleRegistration("login")}
                   >

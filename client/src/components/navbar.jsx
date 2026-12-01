@@ -1,5 +1,19 @@
-import React, { useEffect } from "react";
-import logo from "../assets/lms-bgremove-navbarlogo.png";
+import { useEffect, useState } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import { toast } from "sonner";
+import {
+  BookOpen,
+  Home,
+  Info,
+  LayoutDashboard,
+  LogOut,
+  Mail,
+  Menu,
+  Search,
+  User,
+  GraduationCap,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -11,22 +25,10 @@ import {
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "./ui/sheet";
 import DarkMode from "@/DarkMode";
-import {
-  Sheet,
-  SheetContent,
-  SheetClose,
-  SheetHeader,
-  SheetFooter,
-  SheetTitle,
-  SheetTrigger,
-} from "./ui/sheet";
-import { Separator } from "@radix-ui/react-dropdown-menu";
-import { Menu } from "lucide-react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import Logo from "./Logo";
 import { useLogoutUserMutation } from "@/features/api/authApi";
-import { toast } from "sonner";
-import { useDispatch, useSelector } from "react-redux";
 import { authApi } from "@/features/api/authApi";
 import { courseApi } from "@/features/api/courseApi";
 import { purchaseApi } from "@/features/api/purchaseApi";
@@ -34,258 +36,320 @@ import { courseProgressApi } from "@/features/api/courseProgressApi";
 import { reviewApi } from "@/features/api/reviewApi";
 import { contactApi } from "@/features/api/contactApi";
 
-// main navigation links (shown in desktop center + mobile menu)
+// main navigation links (desktop center + mobile menu)
 const navLinks = [
-  { to: "/", label: "Home" },
-  { to: "/about", label: "About Us" },
-  { to: "/contact", label: "Contact Us" },
+  { to: "/", label: "Home", icon: Home, end: true },
+  { to: "/course/search?query=", match: "/course/search", label: "Courses", icon: BookOpen },
+  { to: "/about", label: "About", icon: Info },
+  { to: "/contact", label: "Contact", icon: Mail },
 ];
 
-const desktopLinkClass = ({ isActive }) =>
-  `px-3.5 py-1.5 text-md font-medium transition-colors duration-200 border-b-2 ${
-    isActive
-      ? "text-blue-700 border-blue-700"
-      : "border-transparent hover:text-blue-800"
-  }`;
+const initials = (name = "") =>
+  name
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase() || "U";
 
-const Navbar = () => {
-  const { user } = useSelector((store) => store.auth);
-  const [logoutUser, { data, isSuccess }] = useLogoutUserMutation();
+// small search box (desktop navbar + mobile menu)
+const NavSearch = ({ onDone, className = "" }) => {
+  const [query, setQuery] = useState("");
   const navigate = useNavigate();
-  const dispatch = useDispatch();
-  const logoutHandler = async () => {
-    await logoutUser();
-    // clear all cached data so the next user never sees the previous user's courses
-    [authApi, courseApi, purchaseApi, courseProgressApi, reviewApi, contactApi].forEach(
-      (api) => dispatch(api.util.resetApiState())
-    );
+  const submit = (e) => {
+    e.preventDefault();
+    navigate(`/course/search?query=${encodeURIComponent(query.trim())}`);
+    setQuery("");
+    onDone?.();
   };
-
-  useEffect(() => {
-    if (isSuccess) {
-      toast.success(data.message || "User log out.");
-      navigate("/login");
-    }
-  }, [isSuccess]);
-
   return (
-    <div className="h-16 dark:bg-[#f9f9f9] bg-white border-b dark:border-b-gray-800 border-b-gray-200 fixed top-0 left-0 right-0 duration-300 z-10 flex items-center px-5 md:px-22 justify-between">
-      {/* desktop*/}
-      <div className="hidden md:flex items-center justify-between w-full">
-        <div className="flex items-center gap-2">
-          <Link to="/">
-            <img
-              src={logo}
-              alt="Learnova Logo"
-              className="h-35 w-auto object-contain"
-            />
-          </Link>
-        </div>
-
-        {/* Center: main links (Desktop Only) */}
-        <nav className="flex items-center gap-2">
-          {navLinks.map(({ to, label }) => (
-            <NavLink key={to} to={to} end className={desktopLinkClass}>
-              {label}
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="flex items-center gap-5">
-          {user ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Avatar className="cursor-pointer">
-                  <AvatarImage
-                    src={
-                      user?.photoUrl ||
-                      "https://static.vecteezy.com/system/resources/thumbnails/022/014/184/small/user-icon-member-login-isolated-vector.jpg"
-                    }
-                  />
-                  <AvatarFallback>CN</AvatarFallback>
-                </Avatar>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="bg-white">
-                <DropdownMenuLabel className="font-bold">
-                  My Account
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuGroup>
-                  <DropdownMenuItem className="cursor-pointer">
-                    <Link to="my-learning">My Learning</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className="cursor-pointer">
-                    <Link to="profile">Edit Profile</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    className="cursor-pointer"
-                    onClick={logoutHandler}
-                  >
-                    Log out
-                  </DropdownMenuItem>
-                </DropdownMenuGroup>
-                {user?.role == "instructor" && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem className="cursor-pointer">
-                      <Link to="/admin/dashboard">Dashboard</Link>
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                className="cursor-pointer"
-                onClick={() => navigate("/login")}
-              >
-                Login
-              </Button>
-              <Button
-                className="cursor-pointer"
-                onClick={() => navigate("/login")}
-              >
-                Signup
-              </Button>
-            </div>
-          )}
-          {/* {dark mode} */}
-          {/* <DarkMode /> */}
-        </div>
-      </div>
-
-      {/* mobile device */}
-      <div className="flex md:hidden items-center justify-between w-full">
-        <div className="flex items-center">
-          <Link to="/">
-            <img
-              src={logo}
-              alt="Learnova Logo"
-              className="h-35 w-auto object-contain"
-            />
-          </Link>
-        </div>
-
-        <div>
-          <MobileNavbar user={user} logoutHandler={logoutHandler} />
-        </div>
-      </div>
-    </div>
+    <form onSubmit={submit} className={`relative ${className}`} role="search">
+      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+      <input
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Search courses..."
+        aria-label="Search courses"
+        className="h-10 w-full rounded-full border border-border bg-muted/60 pl-9 pr-4 text-sm outline-none transition placeholder:text-muted-foreground focus:border-ring focus:bg-background focus:ring-3 focus:ring-ring/20"
+      />
+    </form>
   );
 };
 
-export default Navbar;
-
-const MobileNavbar = ({ user, logoutHandler }) => {
+const Navbar = () => {
+  const { user } = useSelector((store) => store.auth);
+  const [logoutUser] = useLogoutUserMutation();
   const navigate = useNavigate();
-  const handleMobileLogout = async () => {
-    if (logoutHandler) {
-      await logoutHandler();
+  const location = useLocation();
+  const dispatch = useDispatch();
+  const [scrolled, setScrolled] = useState(false);
+
+  // stronger shadow once the page is scrolled
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const logoutHandler = async () => {
+    try {
+      const res = await logoutUser().unwrap();
+      toast.success(res?.message || "Logged out successfully.");
+    } catch {
+      toast.success("Logged out.");
     }
+    // clear all cached data so the next user never sees the previous user's courses
+    [authApi, courseApi, purchaseApi, courseProgressApi, reviewApi, contactApi].forEach((api) =>
+      dispatch(api.util.resetApiState())
+    );
+    navigate("/login");
   };
+
+  const isActive = (link) =>
+    link.end ? location.pathname === link.to : location.pathname.startsWith(link.match || link.to);
+
+  const isInstructor = user?.role === "instructor";
+
   return (
-    <Sheet>
+    <header
+      className={`fixed inset-x-0 top-0 z-40 h-16 border-b border-border/70 bg-background/80 backdrop-blur-xl transition-shadow duration-300 supports-[backdrop-filter]:bg-background/70 ${
+        scrolled ? "shadow-sm" : ""
+      }`}
+    >
+      <nav className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 md:px-6">
+        {/* ---------- left: logo ---------- */}
+        <Link to="/" aria-label="Learnova home" className="shrink-0">
+          <Logo size={34} />
+        </Link>
+
+        {/* ---------- center: links (desktop) ---------- */}
+        <ul className="hidden items-center gap-1 md:flex">
+          {navLinks.map((link) => (
+            <li key={link.label}>
+              <NavLink
+                to={link.to}
+                className={`relative rounded-full px-3.5 py-2 text-sm font-semibold transition-colors ${
+                  isActive(link)
+                    ? "bg-secondary text-secondary-foreground"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`}
+              >
+                {link.label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+
+        {/* ---------- right (desktop) ---------- */}
+        <div className="hidden items-center gap-2 md:flex">
+          <NavSearch className="hidden w-56 lg:block xl:w-64" />
+          <DarkMode />
+          {user ? (
+            <>
+              {isInstructor && (
+                <Button asChild variant="outline" size="lg" className="hidden rounded-full px-4 lg:inline-flex">
+                  <Link to="/admin/dashboard">
+                    <LayoutDashboard /> Dashboard
+                  </Link>
+                </Button>
+              )}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    className="rounded-full ring-offset-2 ring-offset-background transition hover:ring-2 hover:ring-ring/40 focus-visible:ring-2 focus-visible:ring-ring outline-none"
+                    aria-label="Open account menu"
+                  >
+                    <Avatar className="size-9">
+                      <AvatarImage src={user?.photoUrl || undefined} alt={user?.name} />
+                      <AvatarFallback className="bg-brand-gradient text-xs font-bold text-white">
+                        {initials(user?.name)}
+                      </AvatarFallback>
+                    </Avatar>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" sideOffset={10} className="w-60 p-1.5">
+                  <DropdownMenuLabel className="px-2 py-2">
+                    <p className="truncate text-sm font-semibold text-foreground">{user?.name}</p>
+                    <p className="truncate text-xs font-normal text-muted-foreground">{user?.email}</p>
+                    <span className="mt-1.5 inline-block rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold capitalize text-secondary-foreground">
+                      {user?.role}
+                    </span>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem asChild className="cursor-pointer px-2 py-2">
+                      <Link to="/my-learning">
+                        <GraduationCap /> My Learning
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild className="cursor-pointer px-2 py-2">
+                      <Link to="/profile">
+                        <User /> My Profile
+                      </Link>
+                    </DropdownMenuItem>
+                    {isInstructor && (
+                      <DropdownMenuItem asChild className="cursor-pointer px-2 py-2">
+                        <Link to="/admin/dashboard">
+                          <LayoutDashboard /> Instructor Dashboard
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={logoutHandler}
+                    className="cursor-pointer px-2 py-2"
+                  >
+                    <LogOut /> Log out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          ) : (
+            <>
+              <Button asChild variant="ghost" size="lg" className="rounded-full px-4 font-semibold">
+                <Link to="/login">Log in</Link>
+              </Button>
+              <Button asChild size="lg" className="rounded-full px-5 font-semibold shadow-sm">
+                <Link to="/login" state={{ tab: "signup" }}>
+                  Sign up
+                </Link>
+              </Button>
+            </>
+          )}
+        </div>
+
+        {/* ---------- right (mobile) ---------- */}
+        <div className="flex items-center gap-1 md:hidden">
+          <DarkMode />
+          <MobileMenu user={user} isActive={isActive} onLogout={logoutHandler} />
+        </div>
+      </nav>
+    </header>
+  );
+};
+
+const MobileMenu = ({ user, isActive, onLogout }) => {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  const isInstructor = user?.role === "instructor";
+
+  const itemClass = (active) =>
+    `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition-colors ${
+      active ? "bg-secondary text-secondary-foreground" : "text-foreground hover:bg-muted"
+    }`;
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button
-          size="icon"
-          className="rounded-full hover:bg-gray-200 bg-gray-50 cursor-pointer"
-          variant="outline"
-        >
-          <Menu />
+        <Button variant="ghost" size="icon-lg" className="rounded-full" aria-label="Open menu">
+          <Menu className="size-5" />
         </Button>
       </SheetTrigger>
       <SheetContent
         side="right"
-        className="w-[300px] sm:w-[350px] p-6 flex flex-col justify-between bg-white dark:bg-[#f9f9f9]"
+        className="flex w-[86%] max-w-sm flex-col gap-0 p-0"
+        onOpenAutoFocus={(e) => e.preventDefault()} // do not pop up the phone keyboard
       >
-        <div>
-          <SheetHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <SheetTitle className="flex items-center gap-2">
-              <Link to="/">
-                <img
-                  src={logo}
-                  alt="Learnova Logo"
-                  className="px-20 h-30 w-auto object-contain"
-                />
-              </Link>
-            </SheetTitle>
-            {/* <div className="pr-6">
-              <DarkMode />
-            </div> */}
-          </SheetHeader>
+        <SheetTitle className="sr-only">Menu</SheetTitle>
+        <div className="border-b border-border p-4 pr-12">
+          <Logo size={32} />
+        </div>
 
-          <Separator className="my-4" />
-          {/* main links for everyone */}
-          <nav className="mb-4 flex flex-col space-y-3">
-            {navLinks.map(({ to, label }) => (
-              <SheetClose asChild key={to}>
-                <NavLink
-                  to={to}
-                  end
-                  className={({ isActive }) =>
-                    `cursor-pointer font-medium ${isActive ? "text-blue-700" : ""}`
-                  }
-                >
-                  {label}
-                </NavLink>
+        <div className="flex-1 overflow-y-auto p-4">
+          {user && (
+            <div className="mb-4 flex items-center gap-3 rounded-2xl bg-muted/70 p-3">
+              <Avatar className="size-11">
+                <AvatarImage src={user?.photoUrl || undefined} alt={user?.name} />
+                <AvatarFallback className="bg-brand-gradient font-bold text-white">
+                  {initials(user?.name)}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0">
+                <p className="truncate font-semibold">{user?.name}</p>
+                <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
+              </div>
+            </div>
+          )}
+
+          <NavSearch onDone={close} className="mb-4" />
+
+          <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Menu
+          </p>
+          <nav className="space-y-1">
+            {navLinks.map((link) => (
+              <SheetClose asChild key={link.label}>
+                <Link to={link.to} className={itemClass(isActive(link))}>
+                  <link.icon className="size-5 text-primary" /> {link.label}
+                </Link>
               </SheetClose>
             ))}
           </nav>
-          
+
+          {user && (
+            <>
+              <p className="mb-1 mt-5 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Account
+              </p>
+              <nav className="space-y-1">
+                <SheetClose asChild>
+                  <Link to="/my-learning" className={itemClass(false)}>
+                    <GraduationCap className="size-5 text-primary" /> My Learning
+                  </Link>
+                </SheetClose>
+                <SheetClose asChild>
+                  <Link to="/profile" className={itemClass(false)}>
+                    <User className="size-5 text-primary" /> My Profile
+                  </Link>
+                </SheetClose>
+                {isInstructor && (
+                  <SheetClose asChild>
+                    <Link to="/admin/dashboard" className={itemClass(false)}>
+                      <LayoutDashboard className="size-5 text-primary" /> Instructor Dashboard
+                    </Link>
+                  </SheetClose>
+                )}
+              </nav>
+            </>
+          )}
+        </div>
+
+        <div className="border-t border-border p-4">
           {user ? (
-            <nav className="flex flex-col space-y-4">
-              <Link to="/my-learning" className="cursor-pointer">
-                My Learning
-              </Link>
-              <Link to="/profile" className="cursor-pointer">
-                Edit Profile
-              </Link>
-              <button
-                type="button"
-                onClick={handleMobileLogout}
-                className="cursor-pointer text-red-600 text-left"
-              >
-                Log out
-              </button>
-            </nav>
+            <Button
+              variant="destructive"
+              size="lg"
+              className="h-11 w-full rounded-xl text-[15px] font-semibold"
+              onClick={() => {
+                close();
+                onLogout();
+              }}
+            >
+              <LogOut /> Log out
+            </Button>
           ) : (
-            <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-2 gap-2">
               <SheetClose asChild>
-                <Button
-                  variant="outline"
-                  className="w-full cursor-pointer"
-                  onClick={() => navigate("/login")}
-                >
-                  Login
+                <Button asChild variant="outline" size="lg" className="h-11 rounded-xl font-semibold">
+                  <Link to="/login">Log in</Link>
                 </Button>
               </SheetClose>
               <SheetClose asChild>
-                <Button
-                  className="w-full cursor-pointer"
-                  onClick={() => navigate("/login")}
-                >
-                  Signup
+                <Button asChild size="lg" className="h-11 rounded-xl font-semibold">
+                  <Link to="/login" state={{ tab: "signup" }}>
+                    Sign up
+                  </Link>
                 </Button>
               </SheetClose>
             </div>
-          )}
-          {user?.role === "instructor" && (
-            <SheetFooter>
-              <SheetClose asChild>
-                <Button
-                  onClick={() => navigate("/admin/dashboard")}
-                  className="bg-black text-white cursor-pointer"
-                  type="submit"
-                >
-                  Dashboard
-                </Button>
-              </SheetClose>
-            </SheetFooter>
           )}
         </div>
       </SheetContent>
     </Sheet>
   );
 };
+
+export default Navbar;

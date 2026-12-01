@@ -27,7 +27,7 @@ const formatDate = (value) =>
 const StatCard = ({ icon: Icon, label, value }) => (
   <Card>
     <CardContent className="flex items-center gap-4 p-5">
-      <div className="rounded-full bg-blue-50 p-3 text-blue-600">
+      <div className="rounded-full bg-secondary p-3 text-primary">
         <Icon className="h-5 w-5" />
       </div>
       <div>
@@ -107,7 +107,7 @@ const CourseStudents = () => {
                       </TableCell>
                       <TableCell>
                         {student.enrollmentType === "paid" ? (
-                          <Badge className="bg-blue-600 text-white">Paid ₹{student.amountPaid}</Badge>
+                          <Badge className="bg-primary text-primary-foreground">Paid ₹{student.amountPaid}</Badge>
                         ) : (
                           <Badge className="bg-green-600 text-white">Free</Badge>
                         )}

@@ -147,7 +147,7 @@ const LectureTab = () => {
           <div className="flex items-center gap-2">
             <Button
               type="button"
-              className="bg-red-800 text-white hover:cursor-pointer"
+              className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer"
               variant="desctructive"
               onClick={() => setShowConfirmModal(true)}
               disabled={removeLoading}
@@ -180,7 +180,7 @@ const LectureTab = () => {
             <Input
               type="file"
               accept="video/*"
-              className="w-fit"
+              className="w-full max-w-md cursor-pointer"
               onChange={fileChangeHandler}
             />
           </div>
@@ -200,7 +200,7 @@ const LectureTab = () => {
           )}
           <div className="mt-7">
             <Button
-              className="text-white bg-black cursor-pointer"
+              className="text-primary-foreground bg-primary cursor-pointer"
               onClick={editLectureHandler}
               disabled={isLoading || mediaProgress}
             >
@@ -219,11 +219,11 @@ const LectureTab = () => {
 
       {showConfirmModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-lg">
-            <h2 className="text-lg font-semibold text-gray-900">
+          <div className="w-full max-w-sm rounded-lg bg-card p-6 shadow-lg">
+            <h2 className="text-lg font-semibold text-foreground">
               Remove Lecture
             </h2>
-            <p className="mt-2 text-sm text-gray-600">
+            <p className="mt-2 text-sm text-muted-foreground">
               Are you sure you want to remove lecture?
             </p>
             <div className="mt-5 flex justify-end gap-3">
@@ -238,7 +238,7 @@ const LectureTab = () => {
               </Button>
               <Button
                 type="button"
-                className="bg-red-800 text-white hover:bg-red-900 cursor-pointer"
+                className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer"
                 disabled={removeLoading}
                 onClick={confirmRemoveLectureHandler}
               >

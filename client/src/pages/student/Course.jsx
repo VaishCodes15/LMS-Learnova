@@ -1,56 +1,91 @@
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import React from "react";
 import { Link } from "react-router-dom";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { StarDisplay } from "@/components/StarRating";
 import { Progress } from "@/components/ui/progress";
 
+const levelStyle = {
+  Beginner: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  Medium: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  Advance: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
+};
+
 // `progress` is passed only on My Learning -> card shows progress and opens the course player
 const Course = ({ course, progress }) => {
-  const link = progress
-    ? `/course-progress/${course._id}`
-    : `/course-detail/${course._id}`;
+  const link = progress ? `/course-progress/${course._id}` : `/course-detail/${course._id}`;
+  const hasRating = (course.totalReviews || 0) > 0;
+
   return (
-    <Link to={link}>
-      <Card className="h-full flex flex-col p-0 overflow-hidden rounded-lg dark:bg-gray-800 bg-white shadow-lg hover:shadow-2xl transform hover:scale-105 transition-all duration-300">
-        <div className="relative h-40 sm:h-44 w-full bg-gray-100 dark:bg-gray-900 flex items-center justify-center overflow-hidden">
+    <Link
+      to={link}
+      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl hover:shadow-teal-900/5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+    >
+      {/* thumbnail */}
+      <div className="relative aspect-video w-full overflow-hidden bg-muted">
+        {course.courseThumbnail ? (
           <img
             src={course.courseThumbnail}
-            alt="course"
-            className="w-full h-full object-contain"
+            alt={course.courseTitle}
+            loading="lazy"
+            className="size-full object-cover transition duration-500 group-hover:scale-105"
           />
-        </div>
-        <CardContent className="flex-1 flex flex-col justify-between px-4 py-3 space-y-2">
-          <h1 className="hover:underline font-bold text-lg truncate cursor-pointer">
-            {course.courseTitle}
-          </h1>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3 ">
-              <Avatar className="h-8 w-8 cursor-pointer">
-                <AvatarImage
-                  src={
-                    course.creator?.photoUrl || "https://github.com/shadcn.png"
-                  }
-                  alt="@shadcn"
-                />
-                <AvatarFallback>CN</AvatarFallback>
-              </Avatar>
-              <h1 className="font-medium text-sm">{course.creator?.name}</h1>
-            </div>
-            <Badge className="bg-blue-600 text-white px-2 py-1 text-xs rounded-full">
+        ) : (
+          <div className="grid size-full place-items-center bg-brand-gradient text-3xl font-extrabold text-white/90">
+            {course.courseTitle?.charAt(0)}
+          </div>
+        )}
+        {!progress && course.isFree && (
+          <span className="absolute left-3 top-3 rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white shadow">
+            Free
+          </span>
+        )}
+      </div>
+
+      {/* body */}
+      <div className="flex flex-1 flex-col gap-2.5 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate text-xs font-semibold uppercase tracking-wide text-primary">
+            {course.category}
+          </span>
+          {course.courseLevel && (
+            <span
+              className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                levelStyle[course.courseLevel] || "bg-muted text-muted-foreground"
+              }`}
+            >
               {course.courseLevel}
-            </Badge>
-          </div>
-          <div className="flex items-center gap-1.5 text-sm">
-            <span className="font-semibold text-amber-600">
-              {(course.averageRating || 0).toFixed(1)}
             </span>
-            <StarDisplay rating={course.averageRating || 0} size={14} />
-            <span className="text-muted-foreground">
-              ({course.totalReviews || 0})
-            </span>
-          </div>
+          )}
+        </div>
+
+        <h3 className="line-clamp-2 min-h-[2.75rem] text-[15px] font-bold leading-snug text-foreground group-hover:text-primary">
+          {course.courseTitle}
+        </h3>
+
+        <div className="flex items-center gap-2">
+          <Avatar className="size-6">
+            <AvatarImage src={course.creator?.photoUrl || undefined} alt={course.creator?.name} />
+            <AvatarFallback className="bg-secondary text-[10px] font-bold text-secondary-foreground">
+              {course.creator?.name?.charAt(0)?.toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          <span className="truncate text-sm text-muted-foreground">{course.creator?.name}</span>
+        </div>
+
+        <div className="flex items-center gap-1.5 text-sm">
+          {hasRating ? (
+            <>
+              <span className="font-bold text-amber-600 dark:text-amber-400">
+                {(course.averageRating || 0).toFixed(1)}
+              </span>
+              <StarDisplay rating={course.averageRating || 0} size={14} />
+              <span className="text-muted-foreground">({course.totalReviews})</span>
+            </>
+          ) : (
+            <span className="text-xs font-medium text-muted-foreground">New course · no ratings yet</span>
+          )}
+        </div>
+
+        <div className="mt-auto pt-2">
           {progress ? (
             <div className="space-y-1.5">
               <Progress value={progress.percent} className="h-2" />
@@ -60,22 +95,20 @@ const Course = ({ course, progress }) => {
                     ? "Completed"
                     : `${progress.percent}% complete (${progress.completedLectures}/${progress.totalLectures})`}
                 </span>
-                <span className="font-semibold text-blue-600">
+                <span className="font-bold text-primary">
                   {progress.completed ? "Watch again" : progress.started ? "Resume" : "Start course"}
                 </span>
               </div>
             </div>
+          ) : course.isFree ? (
+            <span className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">Free</span>
           ) : (
-            <div className="text-lg font-bold">
-              {course.isFree ? (
-                <span className="text-green-600">Free course</span>
-              ) : (
-                <span>₹{course.coursePrice}</span>
-              )}
-            </div>
+            <span className="text-lg font-extrabold text-foreground">
+              ₹{Number(course.coursePrice || 0).toLocaleString("en-IN")}
+            </span>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </Link>
   );
 };

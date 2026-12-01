@@ -18,7 +18,7 @@ export const StarDisplay = ({ rating = 0, size = 16 }) => {
           >
             <Star
               size={size}
-              className="absolute text-gray-300 dark:text-gray-600"
+              className="absolute text-muted-foreground/30"
             />
             <span
               className="absolute inset-0 overflow-hidden"
@@ -56,7 +56,7 @@ export const StarInput = ({ value, onChange, size = 28 }) => {
               className={
                 star <= active
                   ? "text-amber-500 fill-amber-500"
-                  : "text-gray-300 dark:text-gray-600"
+                  : "text-muted-foreground/30"
               }
             />
           </button>

@@ -1,64 +1,170 @@
-import React, { useState } from "react";
-import Filter from "./Filter";
-import SearchResult from "./SearchResult";
-import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { SearchX, Search, SlidersHorizontal, X } from "lucide-react";
+import Filter from "./Filter";
+import Course from "./Course";
+import { CourseSkeleton } from "./Courses";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useGetSearchCoursesQuery } from "@/features/api/courseApi";
 
 const SearchPage = () => {
-  const [searchParams,setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const query = searchParams.get("query") || "";
+  const [searchInput, setSearchInput] = useState(query);
   const [selectedCategories, setSelectedCategories] = useState([]);
   const [sortByPrice, setSortByPrice] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const { data, isLoading, isError } = useGetSearchCoursesQuery({
+  // keep the search box in sync when the URL changes (navbar search, popular topics...)
+  useEffect(() => setSearchInput(query), [query]);
+
+  const { data, isLoading, isFetching, isError } = useGetSearchCoursesQuery({
     searchQuery: query,
     categories: selectedCategories,
     sortByPrice,
   });
-
   const courses = data?.courses || [];
-  const isEmpty = !isLoading && courses.length === 0;
 
   const handleFilterChange = (categories, price) => {
     setSelectedCategories(categories);
     setSortByPrice(price);
-
-     // Clear search query when filtering by category or price so filters apply across courses
-    if (query && (categories.length > 0 || price)) {
-      setSearchParams({});
-    }
   };
 
- 
+  const submitSearch = (e) => {
+    e.preventDefault();
+    setSearchParams({ query: searchInput.trim() });
+  };
+
+  const activeFilterCount = selectedCategories.length + (sortByPrice ? 1 : 0);
+
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-15">
-      <div className="my-6">
-        <h1 className="font-bold text-xl md:text-2xl">{query ? `Result for "${query}"` : "All Courses"}</h1>
-        {query&& (
-        <p>
-          Showing results for {""}
-          <span className="text-blue-800 font-bold italic">{query} </span>
-        </p>
-        )}
-      </div>
-      <div className="flex flex-col md:flex-row gap-10">
-        <Filter handleFilterChange={handleFilterChange} />
-        <div className="flex-1">
+    <div>
+      {/* ---------- header ---------- */}
+      <section className="border-b border-border bg-hero-glow">
+        <div className="mx-auto max-w-7xl px-4 py-10 md:px-6">
+          <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+            {query ? (
+              <>
+                Results for <span className="text-brand-gradient">“{query}”</span>
+              </>
+            ) : (
+              "All courses"
+            )}
+          </h1>
+          <p className="mt-2 text-muted-foreground">
+            {isLoading ? "Searching..." : `${courses.length} ${courses.length === 1 ? "course" : "courses"} found`}
+          </p>
+          <form onSubmit={submitSearch} role="search" className="mt-5 flex max-w-xl gap-2">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Search by title, topic or category"
+                aria-label="Search courses"
+                className="h-11 w-full rounded-xl border border-border bg-card pl-10 pr-10 text-[15px] outline-none transition focus:border-ring focus:ring-3 focus:ring-ring/20"
+              />
+              {searchInput && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInput("");
+                    setSearchParams({ query: "" });
+                  }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  aria-label="Clear search"
+                >
+                  <X className="size-4" />
+                </button>
+              )}
+            </div>
+            <Button type="submit" size="lg" className="h-11 rounded-xl px-5 font-semibold">
+              Search
+            </Button>
+          </form>
+        </div>
+      </section>
+
+      <div className="mx-auto flex max-w-7xl gap-8 px-4 py-8 md:px-6">
+        {/* ---------- desktop filters ---------- */}
+        <aside className="hidden w-64 shrink-0 lg:block">
+          <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto rounded-2xl border border-border bg-card p-5">
+            <Filter
+              selectedCategories={selectedCategories}
+              sortByPrice={sortByPrice}
+              onChange={handleFilterChange}
+            />
+          </div>
+        </aside>
+
+        <div className="min-w-0 flex-1">
+          {/* ---------- mobile filter button ---------- */}
+          <div className="mb-5 flex items-center justify-between lg:hidden">
+            <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
+              <SheetTrigger asChild>
+                <Button variant="outline" size="lg" className="rounded-xl font-semibold">
+                  <SlidersHorizontal /> Filters
+                  {activeFilterCount > 0 && (
+                    <span className="ml-1 grid size-5 place-items-center rounded-full bg-primary text-[11px] text-primary-foreground">
+                      {activeFilterCount}
+                    </span>
+                  )}
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-[85%] max-w-sm overflow-y-auto p-5" onOpenAutoFocus={(e) => e.preventDefault()}>
+                <SheetTitle className="sr-only">Filters</SheetTitle>
+                <div className="pr-6">
+                  <Filter
+                    selectedCategories={selectedCategories}
+                    sortByPrice={sortByPrice}
+                    onChange={handleFilterChange}
+                  />
+                </div>
+                <Button size="lg" className="mt-2 h-11 w-full rounded-xl font-semibold" onClick={() => setFiltersOpen(false)}>
+                  Show {courses.length} results
+                </Button>
+              </SheetContent>
+            </Sheet>
+            {isFetching && !isLoading && <span className="text-sm text-muted-foreground">Updating...</span>}
+          </div>
+
+          {/* active filter chips */}
+          {selectedCategories.length > 0 && (
+            <div className="mb-5 flex flex-wrap gap-2">
+              {selectedCategories.map((category) => (
+                <button
+                  key={category}
+                  type="button"
+                  onClick={() =>
+                    handleFilterChange(selectedCategories.filter((c) => c !== category), sortByPrice)
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground hover:bg-secondary/70"
+                >
+                  {category} <X className="size-3.5" />
+                </button>
+              ))}
+            </div>
+          )}
+
           {isLoading ? (
-            Array.from({ length: 3 }).map((_, idx) => (
-              <CourseSkeleton key={idx} />
-            ))
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <CourseSkeleton key={idx} />
+              ))}
+            </div>
           ) : isError ? (
-            <p className="py-10 text-center text-red-600">
+            <p className="rounded-2xl border border-dashed border-border py-12 text-center text-destructive">
               Could not load courses. Please try again later.
             </p>
-          ) : isEmpty ? (
+          ) : courses.length === 0 ? (
             <CourseNotFound />
           ) : (
-            courses.map((course) => <SearchResult key={course._id} course={course} />)
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+              {courses.map((course) => (
+                <Course key={course._id} course={course} />
+              ))}
+            </div>
           )}
         </div>
       </div>
@@ -68,42 +174,17 @@ const SearchPage = () => {
 
 export default SearchPage;
 
-const CourseSkeleton = () => {
-  return (
-    <div className="flex-1 flex flex-col md:flex-row justify-between border-b border-gray-300 py-4">
-      <div className="h-32 w-full md:w-64">
-        <Skeleton className="h-full w-full object-cover" />
-      </div>
-
-      <div className="flex flex-col gap-2 flex-1 px-4">
-        <Skeleton className="h-6 w-3/4" />
-        <Skeleton className="h-4 w-1/2" />
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-4 w-1/3" />
-        </div>
-        <Skeleton className="h-6 w-20 mt-2" />
-      </div>
-
-      <div className="flex flex-col items-end justify-between mt-4 md:mt-0">
-        <Skeleton className="h-6 w-12" />
-      </div>
-    </div>
-  );
-};
-
-const CourseNotFound = () => {
-  return (
-    <div className="flex flex-col items-center justify-center min-h-32 dark:bg-gray-900 p-6">
-      <AlertCircle className="text-red-500 h-16 w-16 mb-4" />
-      <h1 className="font-bold text-2xl md:text-4xl text-gray-800 dark:text-gray-200 mb-2">
-        Course Not Found
-      </h1>
-      <p className="text-lg text-gray-600 dark:text-gray-400 mb-4">
-        Sorry, we couldn't find the course you're looking for.
-      </p>
-      <Link to="/" className="italic">
-        <Button variant="link">Browse All Courses</Button>
-      </Link>
-    </div>
-  );
-};
+const CourseNotFound = () => (
+  <div className="flex flex-col items-center rounded-2xl border border-dashed border-border px-6 py-14 text-center">
+    <span className="grid size-14 place-items-center rounded-2xl bg-muted">
+      <SearchX className="size-7 text-muted-foreground" />
+    </span>
+    <h2 className="mt-4 text-xl font-bold">No courses found</h2>
+    <p className="mt-1 max-w-sm text-muted-foreground">
+      Try a different keyword or remove some filters to see more courses.
+    </p>
+    <Button asChild variant="outline" className="mt-5 rounded-xl">
+      <Link to="/course/search?query=">Browse all courses</Link>
+    </Button>
+  </div>
+);

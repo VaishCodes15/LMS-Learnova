@@ -1,97 +1,82 @@
+import { useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
 import { CATEGORY_GROUPS } from "@/constants/categories";
-import React, { useState } from "react";
 
-// groups shown before clicking "Show all categories"
+// groups shown before "Show all categories"
 const VISIBLE_GROUPS = 2;
 
-const Filter = ({ handleFilterChange }) => {
-  const [selectedCategories, setSelectedCategories] = useState([]);
-  const [sortByPrice, setSortByPrice] = useState("");
+const SORT_OPTIONS = [
+  { value: "", label: "Newest" },
+  { value: "low", label: "Price: Low to High" },
+  { value: "high", label: "Price: High to Low" },
+];
+
+// Controlled filter panel: the parent page owns the selected values
+// (so the desktop sidebar and the mobile drawer always show the same filters).
+const Filter = ({ selectedCategories, sortByPrice, onChange }) => {
   const [showAll, setShowAll] = useState(false);
 
-  // category value = exact category name saved on the course (server matches ignoring case)
-  const handleCategoryChange = (category) => {
-    const newCategories = selectedCategories.includes(category)
+  const toggleCategory = (category) => {
+    const next = selectedCategories.includes(category)
       ? selectedCategories.filter((c) => c !== category)
       : [...selectedCategories, category];
-    setSelectedCategories(newCategories);
-    handleFilterChange(newCategories, sortByPrice);
-  };
-
-  const selectByPriceHandler = (selectedValue) => {
-    setSortByPrice(selectedValue);
-    handleFilterChange(selectedCategories, selectedValue);
-  };
-
-  const clearFilters = () => {
-    setSelectedCategories([]);
-    setSortByPrice("");
-    handleFilterChange([], "");
+    onChange(next, sortByPrice);
   };
 
   const groups = showAll ? CATEGORY_GROUPS : CATEGORY_GROUPS.slice(0, VISIBLE_GROUPS);
+  const hasFilters = selectedCategories.length > 0 || sortByPrice;
 
   return (
-    <div className="w-full md:w-[22%]">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="font-semibold text-lg md:text-xl">Filter Options</h1>
-        <Select value={sortByPrice || undefined} onValueChange={selectByPriceHandler}>
-          <SelectTrigger>
-            <SelectValue placeholder="Sort by" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup className="bg-white">
-              <SelectLabel>Sort by Price</SelectLabel>
-              <SelectItem value="low">Low to High</SelectItem>
-              <SelectItem value="high">High to Low</SelectItem>
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-base font-bold">Filters</h2>
+        {hasFilters && (
+          <button
+            type="button"
+            onClick={() => onChange([], "")}
+            className="text-sm font-semibold text-primary hover:underline"
+          >
+            Clear all
+          </button>
+        )}
       </div>
 
-      {(selectedCategories.length > 0 || sortByPrice) && (
-        <button
-          type="button"
-          onClick={clearFilters}
-          className="mt-3 text-sm text-blue-600 hover:underline cursor-pointer"
-        >
-          Clear all filters
-        </button>
-      )}
-
-      <Separator className="my-4" />
       <div>
-        <h1 className="font-semibold mb-2">Category</h1>
+        <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">Sort by</p>
+        <div className="flex flex-wrap gap-2">
+          {SORT_OPTIONS.map((option) => (
+            <button
+              key={option.label}
+              type="button"
+              onClick={() => onChange(selectedCategories, option.value)}
+              className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                sortByPrice === option.value
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-foreground hover:border-primary/50"
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">Category</p>
         {groups.map(({ group, items }) => (
           <div key={group} className="mb-4">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {group}
-            </p>
+            <p className="mb-1.5 text-sm font-semibold text-foreground">{group}</p>
             {items.map((category) => {
               const id = `category-${category}`;
               return (
-                <div key={category} className="flex items-center space-x-2 my-2">
+                <div key={category} className="flex items-center gap-2.5 py-1.5">
                   <Checkbox
                     id={id}
                     checked={selectedCategories.includes(category)}
-                    onCheckedChange={() => handleCategoryChange(category)}
+                    onCheckedChange={() => toggleCategory(category)}
                   />
-                  <Label
-                    htmlFor={id}
-                    className="cursor-pointer text-sm font-medium leading-none"
-                  >
+                  <Label htmlFor={id} className="cursor-pointer text-sm font-normal text-muted-foreground">
                     {category}
                   </Label>
                 </div>
@@ -102,9 +87,9 @@ const Filter = ({ handleFilterChange }) => {
         <button
           type="button"
           onClick={() => setShowAll((prev) => !prev)}
-          className="text-sm font-medium text-blue-600 hover:underline cursor-pointer"
+          className="text-sm font-semibold text-primary hover:underline"
         >
-          {showAll ? "Show fewer categories" : "Show all categories"}
+          {showAll ? "Show fewer categories" : `Show all categories (${CATEGORY_GROUPS.length} groups)`}
         </button>
       </div>
     </div>

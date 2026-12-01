@@ -1,4 +1,3 @@
-import { Description } from "radix-ui/dialog";
 import React, { useState } from "react";
 import ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
@@ -9,7 +8,9 @@ const RichTextEditor = ({ input, setInput }) => {
   };
   return (
     <ReactQuill
+      className="learnova-editor"
       theme="snow"
+      placeholder="Describe what students will learn, who the course is for and any requirements..."
       value={input.description}
       onChange={handleChange}
     />

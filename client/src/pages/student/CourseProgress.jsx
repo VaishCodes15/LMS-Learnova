@@ -8,9 +8,10 @@ import {
   useSaveLastWatchedMutation,
   useUpdateLectureProgressMutation,
 } from "@/features/api/courseProgressApi";
-import { CheckCircle, CheckCircle2, CirclePlay } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, CirclePlay, PlayCircle, RotateCcw } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
 import React, { useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
 const CourseProgress = () => {
@@ -56,8 +57,22 @@ const CourseProgress = () => {
     refetch,
   ]);
 
-  if (isLoading) return <p>Loading...</p>;
-  if (isError) return <p>Failed to load course details</p>;
+  if (isLoading)
+    return (
+      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 md:px-6 lg:grid-cols-[1fr_360px]">
+        <div className="aspect-video animate-pulse rounded-2xl bg-muted" />
+        <div className="h-80 animate-pulse rounded-2xl bg-muted" />
+      </div>
+    );
+  if (isError)
+    return (
+      <div className="py-24 text-center">
+        <p className="text-lg font-semibold">Could not open this course.</p>
+        <Link to="/my-learning" className="mt-2 inline-block text-primary hover:underline">
+          Back to My Learning
+        </Link>
+      </div>
+    );
 
   const { courseDetails, progress, completed, lastLectureId, lastPosition } =
     data.data;
@@ -170,114 +185,164 @@ const CourseProgress = () => {
     (lec) => lec._id === activeLecture?._id
   );
 
-  return (
-    <div className="max-w-7xl mx-auto p-4 mt-0">
-      {/* display course name & completion action */}
-      <div className="flex items-start justify-between gap-4 mb-4">
-        <h1 className="text-2xl font-bold">{courseTitle}</h1>
+  const percent = lectures.length ? Math.round((completedLecturesCount / lectures.length) * 100) : 0;
+  const prevLecture = lectures[activeLectureIndex - 1];
+  const nextLecture = lectures[activeLectureIndex + 1];
 
-        <div className="flex flex-col items-end gap-1.5">
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-8">
+      {/* ---------- header ---------- */}
+      <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="min-w-0">
+          <Link
+            to={`/course-detail/${courseId}`}
+            className="mb-1 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary"
+          >
+            <ArrowLeft className="size-4" /> Course details
+          </Link>
+          <h1 className="truncate text-2xl font-extrabold tracking-tight md:text-3xl">{courseTitle}</h1>
+        </div>
+        <div className="flex items-center gap-4">
+          <div className="w-40 sm:w-48">
+            <div className="mb-1 flex justify-between text-xs font-semibold">
+              <span className="text-muted-foreground">Your progress</span>
+              <span className="text-primary">{percent}%</span>
+            </div>
+            <Progress value={percent} className="h-2" />
+            <p className="mt-1 text-xs text-muted-foreground">
+              {completedLecturesCount}/{lectures.length} lectures
+            </p>
+          </div>
           <Button
             variant={completed ? "outline" : "default"}
-            className="cursor-pointer text-white bg-black"
+            size="lg"
+            className="shrink-0 rounded-xl font-semibold"
             onClick={completed ? handleIncompleteCourse : handleCompleteCourse}
           >
             {completed ? (
-              <div className="flex items-center">
-                <CheckCircle className="h-4 w-4 mr-2" /> <span>Completed</span>
-              </div>
+              <>
+                <RotateCcw /> Mark incomplete
+              </>
             ) : (
-              "Mark as completed"
+              <>
+                <CheckCircle2 /> Mark as completed
+              </>
             )}
           </Button>
-          <span className="text-xs font-medium text-muted-foreground tracking-wide">
-            {completedLecturesCount}/{lectures.length} complete
-          </span>
         </div>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-6">
-        {/* video section */}
-        <div className="flex-1 md:w-3/5 h-fit rounded-lg shadow-lg p-4">
-          <div>
+      {completed && (
+        <div className="mb-6 flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-700 dark:text-emerald-300">
+          <CheckCircle2 className="size-5 shrink-0" /> Congratulations! You have completed this course. 🎉
+        </div>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+        {/* ---------- video ---------- */}
+        <div className="min-w-0">
+          <div className="overflow-hidden rounded-2xl bg-ink shadow-lg">
             {activeLecture?.videoUrl ? (
               <video
                 key={activeLecture._id}
                 ref={videoRef}
                 src={activeLecture.videoUrl}
                 controls
-                className="w-full h-auto md:rounded-lg"
+                controlsList="nodownload"
+                className="aspect-video w-full bg-black"
                 onLoadedMetadata={handleLoadedMetadata}
                 onTimeUpdate={() => savePosition(false)}
                 onPause={() => savePosition(true)}
                 onEnded={handleVideoEnded}
               />
             ) : (
-              <div className="w-full aspect-video flex items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+              <div className="grid aspect-video w-full place-items-center text-sm text-slate-400">
                 No video available for this lecture.
               </div>
             )}
           </div>
-          {/* display current watching lecture title */}
-          <div className="mt-2">
-            <h3 className="font-medium text-lg">
-              {activeLecture
-                ? `Lecture ${
-                    activeLectureIndex >= 0 ? activeLectureIndex + 1 : 1
-                  } : ${activeLecture.lectureTitle}`
-                : "No lecture available"}
-            </h3>
+
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                Lecture {activeLectureIndex >= 0 ? activeLectureIndex + 1 : 1} of {lectures.length}
+              </p>
+              <h2 className="truncate text-lg font-bold">
+                {activeLecture ? activeLecture.lectureTitle : "No lecture available"}
+              </h2>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              <Button
+                variant="outline"
+                className="rounded-xl"
+                disabled={!prevLecture}
+                onClick={() => prevLecture && handleSelectLecture(prevLecture)}
+              >
+                <ChevronLeft /> Previous
+              </Button>
+              <Button
+                variant="outline"
+                className="rounded-xl"
+                disabled={!nextLecture}
+                onClick={() => nextLecture && handleSelectLecture(nextLecture)}
+              >
+                Next <ChevronRight />
+              </Button>
+            </div>
           </div>
         </div>
 
-        {/* lecture sidebar */}
-        <div className="flex flex-col w-full md:w-2/5 border-t md:border-t-0 md:border-l border-gray-200 md:pl-4 pt-4 md:pt-0">
-          <h2 className="font-semibold text-xl mb-4">Course Lectures</h2>
-          <div className="flex-1 text-sm">
-            {lectures.map((lecture) => {
-              const done = isLectureCompleted(lecture._id);
-              const isSelected = lecture._id === activeLecture?._id;
-              return (
-                <Card
-                  key={lecture._id}
-                  className={`py-0 hover:cursor-pointer mb-3 transition transform ${
-                    isSelected ? "bg-gray-200" : "dark:bg-gray-800"
-                  }`}
-                  onClick={() => handleSelectLecture(lecture)}
-                >
-                  <CardContent className="flex items-center justify-between p-4">
-                    <div className="flex items-center">
+        {/* ---------- lecture list ---------- */}
+        <aside className="lg:sticky lg:top-20 lg:self-start">
+          <div className="overflow-hidden rounded-2xl border border-border bg-card">
+            <div className="border-b border-border px-4 py-3.5">
+              <h2 className="font-bold">Course content</h2>
+              <p className="text-xs text-muted-foreground">
+                {completedLecturesCount} of {lectures.length} completed
+              </p>
+            </div>
+            <ol className="max-h-[60vh] divide-y divide-border overflow-y-auto">
+              {lectures.map((lecture, index) => {
+                const done = isLectureCompleted(lecture._id);
+                const isSelected = lecture._id === activeLecture?._id;
+                return (
+                  <li key={lecture._id}>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectLecture(lecture)}
+                      className={`flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition-colors ${
+                        isSelected ? "bg-secondary" : "hover:bg-muted"
+                      }`}
+                    >
                       {done ? (
-                        <CheckCircle2
-                          size={20}
-                          className="text-green-500 mr-2 shrink-0"
-                        />
+                        <CheckCircle2 className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      ) : isSelected ? (
+                        <PlayCircle className="size-5 shrink-0 text-primary" />
                       ) : (
-                        <CirclePlay
-                          size={20}
-                          className="text-gray-500 mr-2 shrink-0"
-                        />
+                        <CirclePlay className="size-5 shrink-0 text-muted-foreground" />
                       )}
-                      <div>
-                        <CardTitle className="text-lg font-medium">
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-xs text-muted-foreground">Lecture {index + 1}</span>
+                        <span
+                          className={`block truncate font-semibold ${
+                            isSelected ? "text-secondary-foreground" : "text-foreground"
+                          }`}
+                        >
                           {lecture.lectureTitle}
-                        </CardTitle>
-                      </div>
-                    </div>
-                    {done && (
-                      <Badge
-                        variant="outline"
-                        className="text-green-700 bg-green-100"
-                      >
-                        Completed
-                      </Badge>
-                    )}
-                  </CardContent>
-                </Card>
-              );
-            })}
+                        </span>
+                      </span>
+                      {isSelected && (
+                        <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase text-primary-foreground">
+                          Playing
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
           </div>
-        </div>
+        </aside>
       </div>
     </div>
   );
