@@ -1,7 +1,7 @@
 import express from "express";
 import dotenv from "dotenv";
 import connectDB from "./database/db.js";
-import { syncAllCoursesFreeStatus } from "./utils/courseAccess.js";
+import { syncAllCoursesFreeStatus, syncCourseReviewStatus } from "./utils/courseAccess.js";
 import userRoute from "./routes/user.route.js";
 import cookieParser from "cookie-parser";
 import cors from "cors";
@@ -13,6 +13,7 @@ import purchaseRoute from "./routes/purchaseCourse.route.js";
 import courseProgressRoute from "./routes/courseProgress.route.js";
 import reviewRoute from "./routes/review.route.js";
 import contactRoute from "./routes/contact.route.js";
+import adminRoute from "./routes/admin.route.js";
 //added by me
 import { stripeWebhook } from "./controllers/coursePurchase.controller.js";
 
@@ -23,6 +24,8 @@ connectDB();
 
 //set isFree on existing courses (runs once at startup)
 syncAllCoursesFreeStatus();
+//old courses get a review status (published -> approved, others -> draft)
+syncCourseReviewStatus();
 
 const app = express();
 
@@ -70,6 +73,7 @@ app.use("/api/v1/purchase",purchaseRoute);
 app.use("/api/v1/progress",courseProgressRoute);
 app.use("/api/v1/review",reviewRoute);
 app.use("/api/v1/contact",contactRoute);
+app.use("/api/v1/admin",adminRoute);
 
 
 // unknown API route

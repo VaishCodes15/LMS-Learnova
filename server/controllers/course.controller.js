@@ -5,7 +5,8 @@ import { User } from "../models/user.model.js";
 import { CoursePurchase } from "../models/coursePurchase.model.js";
 import { CourseProgress } from "../models/courseProgress.model.js";
 import { Review } from "../models/review.model.js";
-import { getOwnedCourse, refreshCourseFreeStatus } from "../utils/courseAccess.js";
+import { getOwnedCourse, getPublishProblem, refreshCourseFreeStatus } from "../utils/courseAccess.js";
+import { escapeHtml, notifyAdmin } from "../utils/sendEmail.js";
 import {
   deleteMediaFromCloudinary,
   deleteVideoFromCloudinary,
@@ -376,8 +377,9 @@ export const removeLecture = async (req, res) => {
     course.lectures = course.lectures.filter((id) => String(id) !== String(lectureId));
     // no lectures left -> course cannot stay published
     let autoUnpublished = false;
-    if (course.lectures.length === 0 && course.isPublished) {
+    if (course.lectures.length === 0 && (course.isPublished || course.reviewStatus === "pending")) {
       course.isPublished = false;
+      course.reviewStatus = "draft";
       autoUnpublished = true;
     }
     await course.save();
@@ -434,6 +436,8 @@ export const getLectureById = async (req, res) => {
 };
 
 //publish-unpublish course logic (owner only)
+// Instructor: publish=true -> SUBMIT FOR ADMIN REVIEW, publish=false -> unpublish / withdraw.
+// A course goes live (isPublished = true) only when the ADMIN approves it.
 export const togglePublishCourse = async (req, res) => {
   try {
     const { courseId } = req.params;
@@ -443,34 +447,35 @@ export const togglePublishCourse = async (req, res) => {
     if (error) return sendOwnershipError(res, error);
 
     if (publish === "true") {
-      // ---------- publishing rules ----------
-      await course.populate({ path: "lectures", select: "videoUrl lectureTitle" });
-      if (course.lectures.length === 0) {
-        return res.status(400).json({
-          message: "Add at least one lecture before publishing.",
-        });
+      if (course.reviewStatus === "pending") {
+        return res.status(400).json({ message: "This course is already waiting for admin review." });
       }
-      const withoutVideo = course.lectures.filter((lec) => !lec.videoUrl);
-      if (withoutVideo.length > 0) {
-        return res.status(400).json({
-          message: `Upload a video for every lecture before publishing (missing: ${withoutVideo
-            .map((lec) => lec.lectureTitle)
-            .join(", ")}).`,
-        });
+      if (course.isPublished) {
+        return res.status(400).json({ message: "This course is already live." });
       }
-      if (!course.courseLevel) {
-        return res.status(400).json({
-          message: "Select a course level before publishing.",
-        });
-      }
+      // ---------- same rules as before publishing ----------
+      const problem = await getPublishProblem(course);
+      if (problem) return res.status(400).json({ message: problem });
+
+      course.reviewStatus = "pending";
+      course.submittedAt = new Date();
+      course.reviewNote = undefined;
+      await course.save();
+      notifyAdmin({
+        subject: "New course waiting for review",
+        lines: [`<b>${escapeHtml(course.courseTitle)}</b> was submitted for review.`],
+        path: "/admin-panel/courses",
+      });
+      return res.status(200).json({
+        message: "Course submitted for review. It will go live after the admin approves it.",
+      });
     }
 
-    course.isPublished = publish === "true";
+    // unpublish a live course, or withdraw a pending submission -> back to draft
+    course.isPublished = false;
+    course.reviewStatus = "draft";
     await course.save();
-    const statusMessage = course.isPublished ? "Published" : "Unpublished";
-    return res.status(200).json({
-      message: `Course is ${statusMessage}`,
-    });
+    return res.status(200).json({ message: "Course is unpublished (draft)." });
   } catch (error) {
     console.log(error);
     return res.status(500).json({

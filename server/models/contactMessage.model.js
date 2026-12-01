@@ -13,7 +13,13 @@ const contactMessageSchema = new mongoose.Schema(
     },
     subject: { type: String, required: true, trim: true, maxlength: 150 },
     message: { type: String, required: true, trim: true, maxlength: 2000 },
-    status: { type: String, enum: ["new", "resolved"], default: "new" },
+    // new -> replied (admin answered by email) -> resolved (closed)
+    status: { type: String, enum: ["new", "replied", "resolved"], default: "new" },
+    reply: {
+      message: { type: String, trim: true, maxlength: 3000 },
+      at: { type: Date },
+      by: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    },
   },
   { timestamps: true }
 );

@@ -81,3 +81,33 @@ export const userHasCourseAccess = async (course, userId) => {
   });
   return Boolean(purchase);
 };
+
+// Checks a course is complete enough to go live. Returns a problem message or null.
+// Used when the instructor submits for review AND when the admin approves.
+export const getPublishProblem = async (course) => {
+  await course.populate({ path: "lectures", select: "videoUrl lectureTitle" });
+  if (course.lectures.length === 0) return "Add at least one lecture before publishing.";
+  const withoutVideo = course.lectures.filter((lec) => !lec.videoUrl);
+  if (withoutVideo.length > 0) {
+    return `Upload a video for every lecture before publishing (missing: ${withoutVideo
+      .map((lec) => lec.lectureTitle)
+      .join(", ")}).`;
+  }
+  if (!course.courseLevel) return "Select a course level before publishing.";
+  return null;
+};
+
+// Courses created before "admin course review" existed:
+// already published -> approved, not published -> draft (runs once at startup)
+export const syncCourseReviewStatus = async () => {
+  try {
+    const missing = { reviewStatus: { $exists: false } };
+    const live = await Course.updateMany({ ...missing, isPublished: true }, { $set: { reviewStatus: "approved" } });
+    const draft = await Course.updateMany({ ...missing, isPublished: { $ne: true } }, { $set: { reviewStatus: "draft" } });
+    if (live.modifiedCount || draft.modifiedCount) {
+      console.log(`Course review status set: ${live.modifiedCount} approved, ${draft.modifiedCount} draft`);
+    }
+  } catch (error) {
+    console.log("Course review sync failed:", error.message);
+  }
+};

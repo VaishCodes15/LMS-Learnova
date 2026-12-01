@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { generateToken, toSafeUser } from "../utils/generateToken.js";
 import { deleteMediaFromCloudinary, uploadMedia } from "../utils/cloudinary.js";
 import crypto from "crypto";
-import { sendVerificationEmail, sendResetPasswordEmail, sendPasswordChangedEmail } from "../utils/sendEmail.js";
+import { sendVerificationEmail, sendResetPasswordEmail, sendPasswordChangedEmail, notifyAdmin, escapeHtml } from "../utils/sendEmail.js";
 
 const createVerificationToken = () => {
   const rawToken = crypto.randomBytes(32).toString("hex");
@@ -22,6 +22,21 @@ const findUserByEmail = (email = "") =>
   User.findOne({
     email: { $regex: `^${escapeRegex(String(email).trim())}$`, $options: "i" },
   });
+
+// checks the extra signup fields of an instructor
+const validateInstructorApplication = (body = {}) => {
+  const expertise = String(body.expertise || "").trim();
+  const portfolioUrl = String(body.portfolioUrl || "").trim();
+  if (expertise.length < 20 || expertise.length > 500) {
+    return {
+      error: "Please describe what you will teach and your experience (20 to 500 characters).",
+    };
+  }
+  if (portfolioUrl && !/^https?:\/\/\S+\.\S+/i.test(portfolioUrl)) {
+    return { error: "Portfolio / LinkedIn link must start with http:// or https://" };
+  }
+  return { data: { expertise, portfolioUrl } };
+};
 
 //for signup
 export const register = async (req, res) => {
@@ -68,6 +83,19 @@ export const register = async (req, res) => {
         ? role.toLowerCase()
         : "student";
 
+    // instructors must tell the admin what they will teach (checked before approval)
+    let instructorFields = {};
+    if (normalizedRole === "instructor") {
+      const application = validateInstructorApplication(req.body);
+      if (application.error) {
+        return res.status(400).json({ success: false, message: application.error });
+      }
+      instructorFields = {
+        instructorStatus: "pending",
+        instructorApplication: { ...application.data, submittedAt: new Date() },
+      };
+    }
+
     const hashedPassword = await bcrypt.hash(password, 10);
     // await User.create({
     //   name,
@@ -86,6 +114,7 @@ export const register = async (req, res) => {
       email,
       password: hashedPassword,
       role: normalizedRole,
+      ...instructorFields,
       isVerified: false,
       verificationToken: hashedToken,
       verificationTokenExpiry: Date.now() + 24 * 60 * 60 * 1000,
@@ -102,10 +131,23 @@ export const register = async (req, res) => {
       });
     }
 
+    if (normalizedRole === "instructor") {
+      notifyAdmin({
+        subject: "New instructor request",
+        lines: [
+          `<b>${escapeHtml(newUser.name)}</b> (${escapeHtml(newUser.email)}) wants to teach on Learnova.`,
+          `Expertise: ${escapeHtml(newUser.instructorApplication?.expertise || "")}`,
+        ],
+        path: "/admin-panel/instructors",
+      });
+    }
+
     return res.status(201).json({
       success: true,
       message:
-        "Account created successfully. Please check your email to verify your account.",
+        normalizedRole === "instructor"
+          ? "Account created! Verify your email, then our admin will review your instructor request."
+          : "Account created successfully. Please check your email to verify your account.",
     });
   } catch (error) {
     console.log(error);
@@ -138,6 +180,15 @@ export const login = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Incorrect email or password.",
+      });
+    }
+    // blocked by admin -> cannot log in
+    if (user.isBlocked) {
+      const support = process.env.CONTACT_RECEIVER_EMAIL || process.env.EMAIL_USER;
+      return res.status(403).json({
+        success: false,
+        blocked: true,
+        message: `Your account has been blocked. Contact ${support} if you think this is a mistake.`,
       });
     }
     if (!user.isVerified && user.verificationToken) {
@@ -451,5 +502,45 @@ export const changePassword = async (req, res) => {
   } catch (error) {
     console.log(error);
     return res.status(500).json({ success: false, message: "Failed to change password" });
+  }
+};
+
+
+//instructor whose request was rejected can update the details and apply again
+export const reapplyInstructor = async (req, res) => {
+  try {
+    const user = await User.findById(req.id);
+    if (!user || user.role !== "instructor") {
+      return res.status(403).json({ success: false, message: "Only instructor accounts can apply." });
+    }
+    if (user.instructorStatus !== "rejected") {
+      return res.status(400).json({
+        success: false,
+        message: user.instructorStatus === "pending"
+          ? "Your request is already waiting for review."
+          : "Your instructor account is already approved.",
+      });
+    }
+    const application = validateInstructorApplication(req.body);
+    if (application.error) {
+      return res.status(400).json({ success: false, message: application.error });
+    }
+    user.instructorStatus = "pending";
+    user.instructorApplication = { ...application.data, submittedAt: new Date() };
+    user.instructorReviewNote = undefined;
+    await user.save();
+    notifyAdmin({
+      subject: "Instructor request sent again",
+      lines: [`<b>${escapeHtml(user.name)}</b> (${escapeHtml(user.email)}) updated their details and applied again.`],
+      path: "/admin-panel/instructors",
+    });
+    return res.status(200).json({
+      success: true,
+      user: toSafeUser(user),
+      message: "Your request has been sent again. The admin will review it soon.",
+    });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ success: false, message: "Failed to send request" });
   }
 };

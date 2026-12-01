@@ -46,6 +46,17 @@ const courseSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    // ---------- admin course review ----------
+    // draft -> (instructor submits) -> pending -> (admin) approved = live / rejected
+    reviewStatus: {
+      type: String,
+      enum: ["draft", "pending", "approved", "rejected"],
+      default: "draft",
+    },
+    reviewNote: { type: String, trim: true, maxlength: 500 }, // admin's reason when rejected / taken down
+    submittedAt: { type: Date },
+    reviewedAt: { type: Date },
+    reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     averageRating: {
       type: Number,
       default: 0,
